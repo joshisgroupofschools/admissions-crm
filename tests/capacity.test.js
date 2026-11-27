@@ -19,7 +19,8 @@ test('starts with the supplied capacity plan and no invented student records',()
 
 test('group performance reports summed sections instead of class count',()=>{
   const data=makeInitialData()
-  assert.equal(capacityByGroup(data,'EUROKIDS').sections,7)
+  assert.equal(capacityByGroup(data,'EUROKIDS').sections,14)
+  assert.equal(capacityByGroup(data,'EUROKIDS').capacity,320)
   assert.equal(capacityByGroup(data,'SSC KG').sections,7)
 })
 
@@ -42,13 +43,17 @@ test('school totals count only terminal class exits; group totals retain interna
   assert.equal(groupCapacity(data,'ssc-1-5').promotedOut,44)
 })
 
-test('promotion rules mark only Grade 10 and Euro Senior as external exits',()=>{
+test('promotion rules keep in-school classes internal and only final classes exit the school',()=>{
   assert.equal(promotionFor({board:'EuroKids',grade:'E.Sr'}).schoolExit,true)
+  assert.equal(promotionFor({board:'EuroKids',grade:'E.Sr-2'}).schoolExit,true)
   assert.equal(promotionFor({board:'SSC',grade:'Grade 10'}).schoolExit,true)
   assert.equal(promotionFor({board:'CBSE',grade:'Grade 10'}).schoolExit,true)
-  assert.equal(promotionFor({board:'SSC',grade:'E.Sr'}).grade,'Grade 1')
   assert.equal(promotionFor({board:'EuroKids',grade:'UKG'}).schoolExit,true)
   assert.equal(promotionFor({board:'EuroKids',grade:'LKG'}).grade,'E.Sr')
+  assert.equal(promotionFor({board:'EuroKids',grade:'PG-2'}).grade,'Nursery-2')
+  assert.equal(promotionFor({board:'EuroKids',grade:'Nursery-2'}).grade,'E.Jr-2')
+  assert.equal(promotionFor({board:'EuroKids',grade:'E.Jr-2'}).grade,'E.Sr-2')
+  assert.equal(promotionFor({board:'SSC',grade:'UKG'}).grade,'Grade 1')
   assert.deepEqual(promotionFor({board:'SSC',grade:'UKG'}).groups,['SSC 1-5'])
   assert.equal(promotionFor({board:'SSC',grade:'UKG'}).schoolExit,undefined)
 })

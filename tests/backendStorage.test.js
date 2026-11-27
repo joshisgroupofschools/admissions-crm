@@ -41,7 +41,7 @@ test('migration mapping retains linked CRM records and all capacity classes',()=
  assert.equal(plan.counts.Retention,1)
  assert.equal(plan.counts.RetentionHistory,1)
  assert.equal(plan.counts.PromotionHistory,1)
- assert.equal(plan.counts.CapacityPlan,28)
+ assert.equal(plan.counts.CapacityPlan,32)
  assert.equal(plan.records.SchoolSettings.find(row=>row.settingKey==='documents').id,'setting-existing-documents')
  assert.equal(plan.records.Retention[0].studentId,'')
  assert.equal(plan.records.Retention[0].admissionNumber,'ADM-9001')
