@@ -300,6 +300,63 @@
 .records-excel-table .records-empty{text-align:center;padding:35px;color:#827363}
 .records-popup-foot{padding:9px 16px;background:#fffaf2;border-top:1px solid #e9dfd2;color:#76634f;font-size:11px;flex:none}
 .records-popup-foot span{margin-left:8px}
+.class-performance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.class-performance-card{min-width:0;display:grid;gap:10px;text-align:left;padding:16px;border:1px solid #e8d9c0;border-radius:12px;background:#fffdfa;color:#493a2b}
+.class-performance-card>span{display:flex;align-items:center;justify-content:space-between;color:#7a2e2e;font-weight:700}
+.class-performance-card>strong{font:700 22px 'DM Sans',sans-serif;color:#167543}
+.class-performance-card>strong small,.class-performance-card>small{font-size:12px;font-weight:500;color:#827363}
+.class-performance-modal{max-height:min(90dvh,900px)}
+.class-performance-streams{display:grid;gap:8px;overflow:auto;padding:14px}
+.class-performance-stream{display:grid;grid-template-columns:minmax(140px,1fr) minmax(220px,1.5fr) auto;align-items:center;gap:12px;text-align:left;padding:13px 15px;border:1px solid #eadfce;border-radius:9px;background:#fffdfa;color:#493a2b}
+.class-performance-stream:hover{background:#fff7e9}
+.class-performance-stream span:first-child b,.class-performance-stream span:first-child small,.class-stream-numbers b,.class-stream-numbers small{display:block}
+.class-performance-stream span:first-child b{color:#7a2e2e;font-size:14px}
+.class-performance-stream small{margin-top:4px;color:#827363;font-size:11px}
+.class-performance-stream .class-stream-numbers{text-align:right}
+.modal.full-screen{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+.modal.full-screen>.form-body{padding:20px clamp(16px,3vw,44px) 28px}
+.modal.full-screen .modal-actions{position:sticky;bottom:-1px;background:#fffdfa;padding:14px 0 4px;border-top:1px solid #eee4d6}
+.enquiry-form .form-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding-left:0}
+.enquiry-form .span-two{grid-column:span 2}
+.enquiry-form .child-form{margin-left:0}
+.enquiry-form .yes-no-field{min-width:0;border:0;padding:0;margin:0;display:grid;gap:6px}
+.enquiry-form .yes-no-field legend{padding:0;color:#697180;font-size:14px;font-weight:600}
+.yes-no-options{display:flex;gap:8px}
+.yes-no-options label{position:relative;min-width:72px;height:42px;display:grid;place-items:center;border:1px solid #e3e6eb;border-radius:7px;background:white;color:#596172;cursor:pointer}
+.yes-no-options input{position:absolute;opacity:0}
+.yes-no-options label.selected{border-color:#9a4229;background:#fff1df;color:#7a2e2e;font-weight:700}
+.records-filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+.records-filters .records-search{grid-column:span 2}
+.records-filters .records-sort{grid-column:span 2}
+.records-excel-table th:nth-child(1){width:3%}.records-excel-table th:nth-child(2){width:7%}.records-excel-table th:nth-child(3){width:13%}.records-excel-table th:nth-child(4){width:5%}.records-excel-table th:nth-child(5){width:5%}.records-excel-table th:nth-child(6){width:8%}.records-excel-table th:nth-child(7){width:10%}.records-excel-table th:nth-child(8){width:10%}.records-excel-table th:nth-child(9){width:7%}.records-excel-table th:nth-child(10){width:10%}.records-excel-table th:nth-child(11){width:14%}.records-excel-table th:nth-child(12){width:8%}
+.records-excel-table td small{display:block;margin-top:4px;color:#827363;font-size:10px;font-weight:400;line-height:1.35}
+.records-excel-table td:nth-child(3){font-weight:600}
+@media(max-width:1200px){.class-performance-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.records-excel-table{font-size:11px}.records-excel-table th{font-size:10px;padding:9px 5px}.records-excel-table td{padding:8px 5px}}
+@media(max-width:760px){
+ .class-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .class-performance-card{padding:12px;gap:7px}
+ .class-performance-card>strong{font-size:18px}
+ .class-performance-card>strong small,.class-performance-card>small{font-size:10px}
+ .class-performance-stream{grid-template-columns:1fr auto}
+ .class-performance-stream .class-stream-numbers{grid-column:1;text-align:left}
+ .class-performance-stream>svg{grid-column:2;grid-row:1/3}
+ .enquiry-form .form-grid{grid-template-columns:1fr}
+ .enquiry-form .span-two{grid-column:span 1}
+ .enquiry-form .modal-actions{bottom:-1px}
+ .records-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .records-filters .records-search,.records-filters .records-sort{grid-column:1/-1}
+ .records-table-scroll{padding:10px;background:#fffaf2}
+ .records-excel-table,.records-excel-table tbody{display:block;width:100%}
+ .records-excel-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .records-excel-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding:6px 10px;margin:0 0 9px;border:1px solid #e8d9c0;border-radius:9px;background:#fff}
+ .records-excel-table tbody tr:nth-child(even){background:#fff}
+ .records-excel-table tbody tr td{display:grid;grid-template-columns:1fr;gap:3px;padding:7px 0;border:0;font-size:12px;overflow-wrap:anywhere}
+ .records-excel-table tbody tr td::before{content:attr(data-label);font-size:9px;color:#827363;font-weight:600}
+ .records-excel-table tbody tr td:nth-child(1){display:none}
+ .records-excel-table tbody tr td:nth-child(3),.records-excel-table tbody tr td:nth-child(7),.records-excel-table tbody tr td:nth-child(8),.records-excel-table tbody tr td:nth-child(11){grid-column:1/-1}
+ .records-excel-table tbody tr td:nth-child(3){font-size:14px}
+ .records-excel-table tbody tr td.records-empty{display:block;grid-column:1/-1}
+}
 .heard-source-settings{display:grid;gap:8px;margin-top:12px;max-width:680px}
 .heard-source-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .heard-source-row input,.heard-source-add input{height:38px;min-width:0;padding:0 10px;border:1px solid #e8d9c0;border-radius:7px;background:#fffdfa;font:13px 'DM Sans',sans-serif}

@@ -8,9 +8,13 @@ export const CAPACITY_GROUPS = [
   ]},
   {id:'eurokids',name:'EUROKIDS',board:'EUROKIDS',classes:[
     ['PG',23,3,20,7,7,0,0,0,0,0,10,10,0,10,1,0],
+    ['PG-2',0,0,0,0,0,0,0,0,0,0,10,10,0,10,1,0],
     ['Nursery',26,5,21,30,50,0,0,7,1,6,50,44,0,44,2,6],
+    ['Nursery-2',0,0,0,0,0,0,0,0,0,0,50,50,0,50,2,0],
     ['E.Jr',16,4,12,15,36,0,0,50,13,37,50,13,0,13,2,37],
+    ['E.Jr-2',0,0,0,0,0,0,0,0,0,0,50,50,0,50,2,0],
     ['E.Sr',6,0,6,4,16,16,0,36,0,36,50,14,0,14,2,36],
+    ['E.Sr-2',0,0,0,0,0,0,0,0,0,0,50,50,0,50,2,0],
   ]},
   {id:'ssc-1-5',name:'SSC 1-5',board:'SSC',classes:[
     ['SSC 1',68,10,58,5,57,0,63,63,9,54,70,16,0,16,2,54],
@@ -52,10 +56,10 @@ export const CAPACITY_FIELDS=[
 ]
 const mapRow=values=>Object.fromEntries(CAPACITY_FIELDS.map(([key],index)=>[key,values[index+1]]))
 export const makeCapacityData=()=>Object.fromEntries(CAPACITY_GROUPS.map(group=>[group.id,Object.fromEntries(group.classes.map(row=>[row[0],mapRow(row)]))]))
-const priorPromotionExitGrades=['UKG','E.Sr','SSC 5','SSC 10','CBSE 5','CBSE 10']
+const priorPromotionExitGrades=['UKG','E.Sr','E.Sr-2','SSC 5','SSC 10','CBSE 5','CBSE 10']
 export function capacityRowValues(row){const priorPromotedOut=priorPromotionExitGrades.includes(row.name)?Number(row.priorRetained??Math.max(0,Number(row.priorStrength||0)-Number(row.priorLeft||0))):0;return{...row,priorPromotedOut,opening2627:Math.max(0,Number(row.priorRetained||0)-priorPromotedOut),closing2627:Number(row.opening||0)}}
 export function capacityRows(data,group){return CAPACITY_GROUPS.find(g=>g.id===group)?.classes.map(([name])=>capacityRowValues({name,...(data.capacityPlan?.[group]?.[name]||{})}))||[]}
-export function totalsForRows(rows,{includeInternalPromotions=false}={}){const totals=Object.fromEntries(CAPACITY_FIELDS.map(([key])=>[key,rows.reduce((sum,row)=>sum+Number(row[key]||0),0)]));const terminalRows=rows.filter(row=>['SSC 10','CBSE 10','E.Sr'].includes(row.name));totals.priorPromotedOut=terminalRows.reduce((sum,row)=>sum+Number(row.priorRetained||0),0);totals.promotedOut=includeInternalPromotions?rows.reduce((sum,row)=>sum+Number(row.promotedOut||0),0):terminalRows.reduce((sum,row)=>sum+Number(row.promotedOut||0),0);totals.promotedIn=includeInternalPromotions?rows.reduce((sum,row)=>sum+Number(row.promotedIn||0),0):0;totals.priorRetained=totals.priorStrength-totals.priorLeft;totals.opening2627=Math.max(0,totals.priorRetained-totals.priorPromotedOut);totals.closing2627=totals.opening;totals.expectedRetained=Math.max(0,totals.opening-totals.expectedLeave);totals.admissionsNeeded=Math.max(0,totals.capacity-totals.expectedRetained);totals.admissionsYet=Math.max(0,totals.admissionsNeeded-totals.admissionsGot);totals.strength2728=totals.expectedRetained+totals.admissionsGot;return totals}
+export function totalsForRows(rows,{includeInternalPromotions=false}={}){const totals=Object.fromEntries(CAPACITY_FIELDS.map(([key])=>[key,rows.reduce((sum,row)=>sum+Number(row[key]||0),0)]));const terminalRows=rows.filter(row=>['SSC 10','CBSE 10','E.Sr','E.Sr-2'].includes(row.name));totals.priorPromotedOut=terminalRows.reduce((sum,row)=>sum+Number(row.priorRetained||0),0);totals.promotedOut=includeInternalPromotions?rows.reduce((sum,row)=>sum+Number(row.promotedOut||0),0):terminalRows.reduce((sum,row)=>sum+Number(row.promotedOut||0),0);totals.promotedIn=includeInternalPromotions?rows.reduce((sum,row)=>sum+Number(row.promotedIn||0),0):0;totals.priorRetained=totals.priorStrength-totals.priorLeft;totals.opening2627=Math.max(0,totals.priorRetained-totals.priorPromotedOut);totals.closing2627=totals.opening;totals.expectedRetained=Math.max(0,totals.opening-totals.expectedLeave);totals.admissionsNeeded=Math.max(0,totals.capacity-totals.expectedRetained);totals.admissionsYet=Math.max(0,totals.admissionsNeeded-totals.admissionsGot);totals.strength2728=totals.expectedRetained+totals.admissionsGot;return totals}
 const groupPromotionPredecessor={'ssc-1-5':'ssc-kg','ssc-6-10':'ssc-1-5','cbse-6-10':'cbse-1-5'}
 function groupPriorPromotedOut(rows){return rows.filter(row=>priorPromotionExitGrades.includes(row.name)).reduce((sum,row)=>sum+Number(row.priorPromotedOut||0),0)}
 export function groupCapacity(data,groupId){const rows=capacityRows(data,groupId),totals=totalsForRows(rows,{includeInternalPromotions:true});totals.priorPromotedOut=groupPriorPromotedOut(rows);const predecessor=groupPromotionPredecessor[groupId];totals.priorPromotedIn=predecessor?groupPriorPromotedOut(capacityRows(data,predecessor)):0;totals.opening2627=Math.max(0,totals.priorRetained-totals.priorPromotedOut+totals.priorPromotedIn);return totals}
