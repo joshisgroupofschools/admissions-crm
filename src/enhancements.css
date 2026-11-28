@@ -517,3 +517,63 @@
 .dashboard-marketing-row details button{font-size:10px}
 @media(max-width:760px){.dashboard-command-header h1{font-size:18px}.dashboard-filters label{font-size:10px}.dashboard-filters input,.dashboard-filters select{font-size:11px}.dashboard-section-heading h2{font-size:13px}.dashboard-metric>span{font-size:10px}.dashboard-metric>strong{font-size:20px}.dashboard-metric>small{font-size:9px}.dashboard-table{font-size:10px}.dashboard-table thead th{font-size:9px}}
 @media(max-width:430px){.dashboard-command-header h1{font-size:16px}.dashboard-add-button{height:32px;padding:0 8px;font-size:10px}.dashboard-metric{padding:7px;min-height:68px}.dashboard-metric>span{font-size:9px}.dashboard-metric>strong{font-size:18px}.dashboard-metric>small{font-size:8px}.dashboard-target{padding:8px}.dashboard-target span,.dashboard-mini-rates{font-size:9px}.dashboard-followups>button{font-size:10px}.dashboard-table{min-width:760px}}
+/* Keep the command dashboard inside the CRM's warm cream, rust and green theme. */
+.dashboard-command{--dash-ink:#493a2b;--dash-muted:#897660;--dash-line:#e8d9c0;--dash-blue:#9a4229;--dash-green:#2f7d4f;--dash-bg:#fff7eb;color:var(--dash-ink);font-family:'DM Sans',Arial,sans-serif}
+.main-area:has(.dashboard-command),.main-area:has(.dashboard-command)>.content{background:#fff7eb}
+.dashboard-command-header h1{font-family:Manrope,'DM Sans',Arial,sans-serif;color:#7a2e2e}
+.dashboard-command-header span{color:#897660}
+.dashboard-add-button{background:#9a4229;border-color:#9a4229;box-shadow:0 2px 5px #9a422926}
+.dashboard-add-button:hover{background:#7a2e2e;border-color:#7a2e2e}
+.dashboard-command .dashboard-filters{background:#fffdfa;border-color:#e8d9c0;box-shadow:0 4px 12px #7a2e2e0a}
+.dashboard-filters>strong,.dashboard-filters label{color:#806d59}
+.dashboard-filters input,.dashboard-filters select{border-color:#e8d9c0;background:#fffdfa;color:#493a2b}
+.dashboard-filters button{border-color:#e8d9c0;background:#fff7eb;color:#9a4229}
+.dashboard-overview,.dashboard-panel,.dashboard-pipeline,.dashboard-target,.dashboard-followups{border-color:#e8d9c0;background:#fffdfa;box-shadow:0 4px 12px #7a2e2e08}
+.dashboard-section-heading h2{color:#7a2e2e}
+.dashboard-section-heading>span{color:#897660}
+.dashboard-metric{border-color:#eadfce;background:#fffdfa;color:#493a2b}
+.dashboard-metric:hover{border-color:#d8aa7d;background:#fffaf2}
+.dashboard-metric>span{color:#806d59}
+.dashboard-metric>strong{color:#7a2e2e}
+.dashboard-metric>small{color:#927d67}
+.dashboard-metric.amber>strong{color:#c47b16}.dashboard-metric.red>strong{color:#c0392b}
+.dashboard-target{background:#fffaf2}
+.dashboard-target>strong{color:#2f7d4f}
+.dashboard-progress{background:#f1e7d9}
+.dashboard-progress i{background:#2f8c55}
+.dashboard-mini-rates{color:#806d59}.dashboard-mini-rates b{color:#7a2e2e}
+.dashboard-followups>button{border-left-color:#eadfce;background:#fffdfa;color:#806d59}
+.dashboard-followups>button:hover{background:#fff7eb}
+.dashboard-followups>button b{color:#7a2e2e}
+.dashboard-followups>button.red b{color:#c0392b}.dashboard-followups>button.amber b{color:#c47b16}
+.dashboard-pipeline-total{border-color:#eadfce;background:#fff7eb;color:#806d59}
+.dashboard-pipeline-total b,.dashboard-pipeline-stages button b{color:#7a2e2e}
+.dashboard-pipeline-stages button{border-color:#eadfce;background:#fffdfa;color:#806d59}
+.dashboard-pipeline-stages button:hover{background:#fff7eb;border-color:#d8aa7d}
+.dashboard-table th,.dashboard-table td{border-bottom-color:#eee4d6;color:#493a2b}
+.dashboard-table thead th{background:#fff7eb;color:#7a2e2e}
+.dashboard-table tbody th{color:#7a2e2e}
+.dashboard-table .dashboard-total{background:#f3f7ee}
+.dashboard-table .dashboard-total th,.dashboard-table .dashboard-total td{color:#2f7d4f}
+.dashboard-click-row:hover{background:#fff7eb}
+.dashboard-click-row:focus{outline-color:#c9824b}
+.dashboard-click-row th svg{color:#b5662b}
+.dashboard-sort{color:inherit}
+.dashboard-marketing-panel h3{color:#7a2e2e}
+.dashboard-marketing-panel>p{color:#897660}
+.dashboard-marketing-row{border-top-color:#eee4d6}
+.dashboard-marketing-row>button{color:#806d59}
+.dashboard-marketing-row>button b,.dashboard-marketing-row details button b{color:#7a2e2e}
+.dashboard-marketing-row>button small,.dashboard-marketing-row details{color:#927d67}
+.dashboard-marketing-row .dashboard-progress{background:#f1e7d9}
+.dashboard-marketing-row .dashboard-progress i{background:#e2711d}
+.dashboard-marketing-row details button{color:#806d59}
+.dashboard-modal-backdrop{background:#493a2b70}
+.dashboard-modal{border-color:#e8d9c0;background:#fffdfa;box-shadow:0 20px 60px #493a2b35}
+.dashboard-modal>header{border-bottom-color:#e8d9c0;background:#fffaf2}
+.dashboard-modal>header h2{color:#7a2e2e}
+.dashboard-modal>header p{color:#897660}
+.dashboard-modal>header button{border-color:#e8d9c0;background:#fffdfa;color:#9a4229}
+.dashboard-stream-list>button{border-bottom-color:#eee4d6;background:#fffdfa;color:#493a2b}
+.dashboard-stream-list>button:hover{background:#fff7eb}
+.dashboard-stream-list strong{color:#7a2e2e}.dashboard-stream-list small{color:#897660}
