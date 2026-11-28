@@ -5,8 +5,8 @@ import {normalizeSavedData} from '../adapters/mockAdapter.js'
 
 const BUSINESS_TABLES=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
 const ID_FIELDS=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory']
-const cleanYear=value=>String(value||'').replace(/[–—−]/g,'-').replace(/\s/g,'')
-const norm=value=>String(value||'').trim().toLowerCase().replace(/[–—−]/g,'-').replace(/\s+/g,' ')
+const cleanYear=value=>String(value||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')
+const norm=value=>String(value||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ')
 const copy=value=>structuredClone(value)
 const stripInternal=record=>{const result={...record};delete result._backendVersion;return result}
 export async function loadBackendState(token){

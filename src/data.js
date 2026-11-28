@@ -15,15 +15,14 @@ export const LOSS_REASONS=['Not Interested','Fees Concern','Distance Concern','J
 export const FORMALITY_STAGES=['Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done']
 export const isAdmissionStage=stage=>ADMISSION_STAGES.includes(stage)
 
-export function normalizeBoard(board){const value=String(board||'').trim().toLowerCase().replace(/[–—−]/g,'-');if(value==='eurokids'||value==='euro kids')return'EuroKids';if(value==='ssc')return'SSC';if(value==='cbse')return'CBSE';if(value==='not yet decided'||!value)return'Not Yet Decided';return board}
-export function normalizeGroupName(group){return String(group||'').replace(/–|—|−|[–—−]/g,'-').replace(/\s+/g,' ').trim().toLowerCase()}
-
+export function normalizeBoard(board){const value=String(board||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-');if(value==='eurokids'||value==='euro kids')return'EuroKids';if(value==='ssc')return'SSC';if(value==='cbse')return'CBSE';if(value==='not yet decided'||!value)return'Not Yet Decided';return board}
+export function normalizeGroupName(group){return String(group||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ').trim().toLowerCase()}
 export function groupFor(board,grade){
  board=normalizeBoard(board)
  if(board==='Not Yet Decided')return[]
  const early=['PG','PG-2','Nursery','Nursery-2','LKG','UKG','E.Jr','E.Jr-2','E.Sr','E.Sr-2'].includes(grade)
- if(early){if(board==='EuroKids')return ['EUROKIDS'];if(board==='SSC')return ['SSC KG'];return []}
- const n=Number(grade?.replace('Grade ',''));if(!n)return[]
+ if(early){if(board==='EuroKids')return ['EUROKIDS'];if(board==='SSC')return ['SSC KG'];return[]}
+ const n=Number(String(grade||'').replace('Grade ',''));if(!n)return[]
  if(n<=5)return board==='SSC'?['SSC 1-5']:board==='CBSE'?['CBSE 1-5']:[]
  return board==='SSC'?['SSC 6-10']:board==='CBSE'?['CBSE 6-10']:[]
 }
