@@ -209,13 +209,13 @@ async function syncSnapshot(nextData){
   const order=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
   for(const table of order){
     const oldById=byId(table),newRows=desired[table]||[]
+    const pendingCreates=[]
     for(const record of newRows){
       const old=oldById.get(record.id)
       const remote=remoteRows.get(`${table}|${record.id}`)
       if(!remote){
         if(old)throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
-        const saved=await backendApi.create(token,table,record,`live-create-${table}-${record.id}-${newIdempotencyKey()}`)
-        versions.set(`${table}|${record.id}`,Number(saved.item?.version||1));remoteRows.set(`${table}|${record.id}`,saved.item)
+        pendingCreates.push(record)
         continue
       }
       const same=table==='SchoolSettings'
@@ -226,6 +226,12 @@ async function syncSnapshot(nextData){
       const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
       const saved=await backendApi.update(token,table,record.id,Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id')),version,`live-update-${table}-${record.id}-${newIdempotencyKey()}`)
       versions.set(`${table}|${record.id}`,Number(saved.item?.version||version+1));remoteRows.set(`${table}|${record.id}`,saved.item)
+    }
+    for(let index=0;index<pendingCreates.length;index+=10){
+      const batch=pendingCreates.slice(index,index+10)
+      const saved=await backendApi.createBatch(token,table,batch,`live-create-${table}-${batch[0].id}-${newIdempotencyKey()}`)
+      if(!Array.isArray(saved.items)||saved.items.length!==batch.length)throw new Error(`The shared database returned an incomplete ${table} save.`)
+      for(const item of saved.items){versions.set(`${table}|${item.id}`,Number(item.version||1));remoteRows.set(`${table}|${item.id}`,item)}
     }
   }
   const deletable=['RetentionHistory','PromotionHistory','WalkInLinks','WalkInChildren','FollowUps','Admissions','Retention','Students','WalkIns','Families','CapacityPlan']
