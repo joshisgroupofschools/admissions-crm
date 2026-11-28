@@ -1,0 +1,71 @@
+﻿/* Compact enquiry entry page. All selectors stay inside .enquiry-page. */
+body:has(.enquiry-page){background:var(--crm-cream)}
+.enquiry-page{width:100%;max-width:1320px;margin:0 auto;color:var(--crm-ink);font-family:'DM Sans',sans-serif}
+.enquiry-page-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:0 0 12px}
+.enquiry-back{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 10px;border:1px solid var(--crm-border);border-radius:8px;background:var(--crm-paper);color:var(--crm-maroon);font:600 12px 'DM Sans',sans-serif}
+.enquiry-page-header h1{margin:0;color:var(--crm-maroon);font:600 23px 'Noto Serif',Georgia,serif}
+.enquiry-page-header p{margin:2px 0 0;color:var(--crm-muted);font-size:12px}
+.enquiry-page-form{display:grid;gap:10px}
+.enquiry-section{min-width:0;padding:13px 15px;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper);box-shadow:0 2px 8px #7a2e2e08}
+.enquiry-section h2{margin:0 0 10px;color:var(--crm-maroon);font:600 15px 'Manrope',sans-serif}
+.enquiry-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.enquiry-section-heading>span{color:var(--crm-muted);font-size:11px}
+.enquiry-family-grid,.enquiry-student-grid,.enquiry-details-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:9px 12px}
+.enquiry-page label{display:grid;align-content:start;min-width:0;gap:4px;color:#594632;font-size:12px;font-weight:600}
+.enquiry-page input:not([type=checkbox]):not([type=radio]),.enquiry-page select,.enquiry-page textarea{width:100%;min-width:0;min-height:37px;padding:7px 9px;border:1px solid var(--crm-border);border-radius:6px;background:white;color:var(--crm-ink);font:13px 'DM Sans',sans-serif}
+.enquiry-page textarea{min-height:60px;resize:vertical;line-height:1.4}
+.enquiry-page input:focus,.enquiry-page select:focus,.enquiry-page textarea:focus{outline:2px solid #d8aa7d;outline-offset:1px}
+.enquiry-page [aria-invalid=true]{border-color:var(--crm-red)!important;background:#fffaf9!important}
+.enquiry-family-reason{grid-column:span 3}
+.enquiry-optional{color:#8a7967;font-size:10px;font-weight:400}
+.enquiry-required{color:var(--crm-red);font-size:10px;font-weight:600}
+.enquiry-field-error{color:var(--crm-red);font-size:10px;font-weight:500}
+.enquiry-children{display:grid;gap:8px}
+.enquiry-child-card{min-width:0;border:1px solid var(--crm-border);border-radius:8px;background:#fffdfa;overflow:hidden}
+.enquiry-child-card.has-error{border-color:#d58b80}
+.enquiry-child-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:7px 11px;border:0;background:#fff8e9;color:var(--crm-maroon);text-align:left}
+.enquiry-child-toggle>span{display:grid;gap:2px;min-width:0}.enquiry-child-toggle strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px 'Manrope',sans-serif}.enquiry-child-toggle small{color:var(--crm-muted);font-size:10px;font-weight:400}
+.enquiry-child-toggle svg{flex:none;color:var(--crm-maroon-button)}
+.enquiry-student-grid{padding:10px 11px}
+.enquiry-choice-field{display:grid;align-content:start;gap:4px;min-width:0;margin:0;padding:0;border:0}
+.enquiry-choice-field legend,.enquiry-sources legend{padding:0;color:#594632;font-size:12px;font-weight:600}
+.enquiry-choice-options{display:flex;flex-wrap:wrap;gap:6px}
+.enquiry-choice{position:relative;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;justify-content:center;min-height:34px;padding:0 10px;border:1px solid var(--crm-border);border-radius:6px;background:white;color:#594632!important;cursor:pointer}
+.enquiry-choice input{width:16px;height:16px;margin:0 6px 0 0;accent-color:var(--crm-maroon-button)}
+.enquiry-choice.selected{border-color:#c9824b;background:#fff5e8;color:var(--crm-maroon)!important}
+.enquiry-student-choices{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:10px 12px;padding-top:2px}
+.enquiry-sources{grid-column:span 2;min-width:0;margin:0;padding:0;border:0}
+.enquiry-source-options{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.enquiry-source-chip{display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;gap:6px!important;min-height:32px;padding:0 8px;border:1px solid var(--crm-border);border-radius:6px;background:#fffaf2;font-size:11px!important;font-weight:500!important;cursor:pointer}
+.enquiry-source-chip input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--crm-maroon-button)}
+.enquiry-remark{grid-column:1/-1}
+.enquiry-error-summary{margin:0;padding:8px 10px;border:1px solid #edc4bd;border-radius:6px;background:var(--crm-red-bg);color:var(--crm-red);font-size:12px}
+.enquiry-actions{position:sticky;bottom:0;z-index:5;display:flex;justify-content:flex-end;gap:8px;margin:0;padding:9px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fff8ee00 0%,#fff8ee 24%);}
+.enquiry-actions .button{min-height:38px;padding:0 15px;font-size:12px}
+.enquiry-actions .button:disabled{opacity:.65;cursor:wait}
+@media(min-width:1280px){.enquiry-section{padding:12px 14px}.enquiry-page-form{gap:9px}.enquiry-family-grid,.enquiry-student-grid,.enquiry-details-grid{gap:8px 12px}.enquiry-student-grid{padding:9px 11px}}
+@media(min-width:768px) and (max-width:1279px){.enquiry-family-grid,.enquiry-student-grid,.enquiry-details-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.enquiry-family-reason{grid-column:span 1}.enquiry-sources{grid-column:1/-1}.enquiry-student-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.enquiry-page-header{grid-template-columns:1fr;gap:8px}.enquiry-page-header h1{font-size:22px}.enquiry-back{justify-self:start}.enquiry-section{padding:11px 10px}.enquiry-section h2{margin-bottom:8px}.enquiry-family-grid,.enquiry-student-grid,.enquiry-details-grid{grid-template-columns:minmax(0,1fr);gap:9px}.enquiry-family-reason,.enquiry-sources,.enquiry-remark{grid-column:1}.enquiry-student-choices{grid-template-columns:minmax(0,1fr);gap:9px}.enquiry-page input:not([type=checkbox]):not([type=radio]),.enquiry-page select{min-height:40px}.enquiry-page textarea{min-height:68px}.enquiry-actions{margin:0 -2px;padding:8px 2px max(8px,env(safe-area-inset-bottom));background:#fff8ee;border-top:1px solid var(--crm-border)}.enquiry-actions .button{flex:1;min-height:44px}}
+.content:has(.enquiry-page){width:100%;max-width:1510px;padding:14px 20px 18px}
+.enquiry-page-header button:disabled,.enquiry-actions button:disabled{opacity:.65;cursor:wait}
+@media(max-width:767px){.content:has(.enquiry-page){width:100%;padding:12px 10px 14px}}
+.enquiry-page{max-width:none}
+.enquiry-family-grid>label,.enquiry-student-grid>label,.enquiry-details-grid>label{position:relative;display:block;line-height:1.2}
+.enquiry-family-grid>label>input,.enquiry-family-grid>label>select,.enquiry-family-grid>label>textarea,
+.enquiry-student-grid>label>input,.enquiry-student-grid>label>select,.enquiry-details-grid>label>input,.enquiry-details-grid>label>select,.enquiry-details-grid>label>textarea{display:block;margin-top:5px}
+.enquiry-family-grid>label>.enquiry-optional,.enquiry-family-grid>label>.enquiry-required,
+.enquiry-student-grid>label>.enquiry-optional,.enquiry-student-grid>label>.enquiry-required,
+.enquiry-details-grid>label>.enquiry-optional,.enquiry-details-grid>label>.enquiry-required{position:absolute;top:0;right:0}
+.enquiry-actions{position:static;background:transparent;padding:3px 0 0}
+@media(max-width:767px){.enquiry-actions{margin:0;padding:8px 2px max(8px,env(safe-area-inset-bottom));background:#fff8ee;border-top:1px solid var(--crm-border)}}
+@media(min-width:1280px){
+  .content:has(.enquiry-page){padding-top:10px;padding-bottom:10px}
+  .enquiry-page-header{margin-bottom:7px}
+  .enquiry-page-form{gap:7px}
+  .enquiry-section{padding:10px 12px}
+  .enquiry-section h2{margin-bottom:7px}
+  .enquiry-family-grid,.enquiry-student-grid,.enquiry-details-grid{gap:6px 10px}
+  .enquiry-student-grid{padding:7px 9px}
+  .enquiry-page textarea{min-height:52px}
+  .enquiry-actions .button{min-height:36px}
+}

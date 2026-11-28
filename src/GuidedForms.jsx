@@ -1,49 +1,82 @@
+import {useEffect,useRef,useState} from 'react'
+import {ArrowLeft,ChevronDown,ChevronRight,ChevronUp} from 'lucide-react'
 import {BOARDS,CLASSES,SOURCES,HEARD_SOURCES,localDateISO} from './data'
 import {classLabel} from './helpers'
 
 const EARLY_CLASSES=new Set(['PG','PG-2','Nursery','Nursery-2','LKG','UKG','E.Jr','E.Jr-2','E.Sr','E.Sr-2'])
 const boardsFor=grade=>EARLY_CLASSES.has(grade)?BOARDS.filter(board=>board!=='CBSE'):BOARDS.filter(board=>board!=='EuroKids')
 
-function YesNo({label,value,onChange,name}){
- return <fieldset className="yes-no-field"><legend>{label}</legend><div className="yes-no-options">{[['Yes',true],['No',false]].map(([text,choice])=><label key={text} className={value===choice?'selected':''}><input type="radio" name={name} checked={value===choice} onChange={()=>onChange(choice)}/><span>{text}</span></label>)}</div></fieldset>
+function FieldError({children}){return children?<small className="enquiry-field-error" role="alert">{children}</small>:null}
+
+function YesNo({label,value,onChange,name,error}){
+ return <fieldset className="enquiry-choice-field"><legend>{label}</legend><div className="enquiry-choice-options">{[['Yes',true],['No',false]].map(([text,choice])=><label key={text} className={`enquiry-choice ${value===choice?'selected':''}`}><input type="radio" name={name} checked={value===choice} onChange={()=>onChange(choice)}/><span>{text}</span></label>)}</div><FieldError>{error}</FieldError></fieldset>
 }
 
-export function EnquiryWizard({form,setForm,save,close,heardSources=HEARD_SOURCES}){
+export function EnquiryWizard({form,setForm,save,saving=false,close,heardSources=HEARD_SOURCES,academicYear='',errors={},clearErrors=()=>{}}){
  const children=form.children||[{}]
- const updateChild=(index,key,value)=>setForm(current=>({...current,children:(current.children||[{}]).map((child,i)=>i===index?{...child,[key]:value}:child)}))
- const changeCount=count=>setForm(current=>({...current,children:Array.from({length:Number(count)},(_,i)=>current.children?.[i]||{})}))
- const updateBoardClass=(index,grade)=>setForm(current=>({...current,children:(current.children||[{}]).map((child,i)=>i===index?{...child,grade,board:boardsFor(grade).includes(child.board)?child.board:'Not Yet Decided'}:child)}))
- const toggleHeard=(source,checked)=>setForm(current=>({...current,heard:checked?[...new Set([...(current.heard||[]),source])]:(current.heard||[]).filter(value=>value!==source)}))
- return <form className="form-body enquiry-form" onSubmit={save}>
-  <section className="wizard-panel"><h3>Family details</h3><div className="form-grid">
-   <label>Number of children<select value={children.length} onChange={event=>changeCount(event.target.value)}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
-   <label>Father name<input value={form.parent||''} onChange={event=>setForm({...form,parent:event.target.value})} placeholder="Parent / guardian name"/></label>
-   <label>Occupation<input value={form.occupation||''} onChange={event=>setForm({...form,occupation:event.target.value})}/></label>
-   <label>Primary mobile number<input inputMode="numeric" required value={form.mobile||''} onChange={event=>setForm({...form,mobile:event.target.value})}/></label>
-   <label>Alternative mobile number<input inputMode="numeric" value={form.mobile2||''} onChange={event=>setForm({...form,mobile2:event.target.value})}/></label>
-   <label className="span-two">Reason for choosing this school<textarea value={form.reasonForChoosing||''} onChange={event=>setForm({...form,reasonForChoosing:event.target.value})}/></label>
-  </div></section>
-  <section className="wizard-panel"><h3>Student details</h3>{children.map((child,index)=><div className="child-form enquiry-child" key={index}>
-   <strong>{children.length===1?'Child':`Child ${index+1}`}</strong><div className="form-grid">
-    <label>Student name<input value={child.name||''} onChange={event=>updateChild(index,'name',event.target.value)} placeholder="Enter name, or leave blank to use parent name"/></label>
-    <label>Class seeking admission<select required value={child.grade||''} onChange={event=>updateBoardClass(index,event.target.value)}><option value="">Choose class</option>{CLASSES.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select></label>
-    <label>Date of birth<input type="date" max={localDateISO()} value={child.dateOfBirth||''} onChange={event=>updateChild(index,'dateOfBirth',event.target.value)}/></label>
-    <fieldset className="walkin-choice-field"><legend>Gender</legend><div className="walkin-choice-options">{['Male','Female'].map(option=><label className={`walkin-choice ${child.gender===option?'selected':''}`} key={option}><input type="radio" name={`enquiry-gender-${index}`} checked={child.gender===option} onChange={()=>updateChild(index,'gender',option)}/><span>{option}</span></label>)}</div></fieldset>
-    <label>Board preference<select value={child.board||'Not Yet Decided'} onChange={event=>updateChild(index,'board',event.target.value)}>{boardsFor(child.grade).map(item=><option key={item}>{item}</option>)}</select></label>
-    <YesNo label="Aadhaar Card Available" name={`aadhaar-${index}`} value={child.aadhaarAvailable} onChange={value=>updateChild(index,'aadhaarAvailable',value)}/>
-    {child.aadhaarAvailable===true&&<label>Aadhaar Card No.<input inputMode="numeric" value={child.aadhaarNumber||''} onChange={event=>updateChild(index,'aadhaarNumber',event.target.value)}/></label>}
-    <YesNo label="PEN Number Available" name={`pen-${index}`} value={child.penAvailable} onChange={value=>updateChild(index,'penAvailable',value)}/>
-    {child.penAvailable===true&&<label>PEN Number<input value={child.penNumber||''} onChange={event=>updateChild(index,'penNumber',event.target.value)}/></label>}
-    <label>Previous school<input value={child.previousSchool||''} onChange={event=>updateChild(index,'previousSchool',event.target.value)}/></label>
-    <label>Previous grade / class<select value={child.previousGrade||''} onChange={event=>updateChild(index,'previousGrade',event.target.value)}><option value="">Select previous class</option>{CLASSES.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select></label>
-   </div>
-  </div>)}</section>
-  <section className="wizard-panel"><h3>Enquiry details</h3><div className="form-grid">
-   <label>Contact channel<select value={form.source||'Call'} onChange={event=>setForm({...form,source:event.target.value})}>{SOURCES.map(item=><option key={item}>{item}</option>)}</select></label>
-   <label>First follow-up date<input type="date" required min={localDateISO()} value={form.followUp||''} onChange={event=>setForm({...form,followUp:event.target.value})}/></label>
-   <label className="span-two">Remark<textarea required value={form.remarks||''} onChange={event=>setForm({...form,remarks:event.target.value})} placeholder="Record the first conversation or enquiry note"/></label>
-   <fieldset className="heard-field span-two"><legend>How did you hear about our school?</legend><div className="checkbox-options">{heardSources.map(item=><label className="checkline" key={item}><input type="checkbox" checked={(form.heard||[]).includes(item)} onChange={event=>toggleHeard(item,event.target.checked)}/>{item}</label>)}</div></fieldset>
-  </div></section>
-  <div className="modal-actions enquiry-actions"><button type="button" className="button secondary" onClick={close}>Cancel</button><button className="button primary">Save enquiry</button></div>
- </form>
+ const [collapsed,setCollapsed]=useState({})
+ const savingRef=useRef(false)
+ const parentRef=useRef(null)
+ useEffect(()=>{parentRef.current?.focus({preventScroll:true})},[])
+ useEffect(()=>{
+  const errorChildren=Object.keys(errors).map(key=>key.match(/^children\.(\d+)\./)?.[1]).filter(index=>index!==undefined)
+  if(errorChildren.length)setCollapsed(current=>({...current,...Object.fromEntries(errorChildren.map(index=>[index,false]))}))
+ },[errors])
+ const changeForm=value=>{setForm(value);clearErrors()}
+ const updateChild=(index,key,value)=>changeForm(current=>({...current,children:(current.children||[{}]).map((child,i)=>i===index?{...child,[key]:value}:child)}))
+ const changeCount=count=>changeForm(current=>({...current,children:Array.from({length:Number(count)},(_,i)=>current.children?.[i]||{})}))
+ const updateBoardClass=(index,grade)=>changeForm(current=>({...current,children:(current.children||[{}]).map((child,i)=>i===index?{...child,grade,board:boardsFor(grade).includes(child.board)?child.board:'Not Yet Decided'}:child)}))
+ const toggleHeard=(source,checked)=>changeForm(current=>({...current,heard:checked?[...new Set([...(current.heard||[]),source])]:(current.heard||[]).filter(value=>value!==source)}))
+ const toggleChild=index=>setCollapsed(current=>({...current,[index]:!current[index]}))
+ const submit=async event=>{
+  if(savingRef.current){event.preventDefault();return}
+  savingRef.current=true
+  const saved=await save(event)
+  if(!saved)savingRef.current=false
+ }
+ return <main className="enquiry-page">
+  <header className="enquiry-page-header"><button type="button" className="enquiry-back" onClick={close} disabled={saving}><ArrowLeft size={16}/> Back to Admissions</button><div><h1>New Enquiry</h1><p>Academic Year {academicYear}</p></div></header>
+  <form className="enquiry-page-form enquiry-form" onSubmit={submit} noValidate>
+   <section className="enquiry-section" aria-labelledby="family-heading"><h2 id="family-heading">Family Details</h2><div className="enquiry-family-grid">
+    <label>Father / Guardian Name<input ref={parentRef} autoFocus value={form.parent||''} onChange={event=>changeForm({...form,parent:event.target.value})} placeholder="Enter parent or guardian name" aria-invalid={!!errors.parent}/><FieldError>{errors.parent}</FieldError></label>
+    <label>Primary Mobile Number<input type="tel" inputMode="numeric" autoComplete="tel" value={form.mobile||''} onChange={event=>changeForm({...form,mobile:event.target.value})} aria-invalid={!!errors.mobile}/><FieldError>{errors.mobile}</FieldError></label>
+    <label>Alternative Mobile Number <span className="enquiry-optional">Optional</span><input type="tel" inputMode="numeric" autoComplete="tel-national" value={form.mobile2||''} onChange={event=>changeForm({...form,mobile2:event.target.value})} aria-invalid={!!errors.mobile2}/><FieldError>{errors.mobile2}</FieldError></label>
+    <label>Occupation<input value={form.occupation||''} onChange={event=>changeForm({...form,occupation:event.target.value})}/></label>
+    <label>Number of Children<select value={children.length} onChange={event=>changeCount(event.target.value)}>{[1,2,3,4,5].map(number=><option key={number} value={number}>{number}</option>)}</select></label>
+    <label className="enquiry-family-reason">Reason for Choosing This School <span className="enquiry-optional">Optional</span><textarea rows="2" value={form.reasonForChoosing||''} onChange={event=>changeForm({...form,reasonForChoosing:event.target.value})}/></label>
+   </div></section>
+
+   <section className="enquiry-section" aria-labelledby="student-heading"><div className="enquiry-section-heading"><h2 id="student-heading">Student Details</h2><span>{children.length} {children.length===1?'child':'children'}</span></div><div className="enquiry-children">
+    {children.map((child,index)=>{
+     const childErrors=Object.fromEntries(Object.entries(errors).filter(([key])=>key.startsWith(`children.${index}.`)))
+     const error=key=>childErrors[`children.${index}.${key}`]
+     const childTitle=child.name?.trim()||`Child ${index+1}`
+     const summary=[child.grade&&classLabel(child.grade),child.board&&child.board!=='Not Yet Decided'&&child.board].filter(Boolean).join(' · ')
+     const isCollapsed=!!collapsed[index]
+     return <article className={`enquiry-child-card ${Object.keys(childErrors).length?'has-error':''}`} key={index}>
+      <button type="button" className="enquiry-child-toggle" aria-expanded={!isCollapsed} onClick={()=>toggleChild(index)}><span><strong>{children.length===1?'Child':`Child ${index+1}`} · {childTitle}</strong><small>{summary||'Student and class details'}</small></span>{isCollapsed?<ChevronDown size={18}/>:<ChevronUp size={18}/>}</button>
+      {!isCollapsed&&<div className="enquiry-student-grid">
+       <label>Student Name <span className="enquiry-optional">Optional if parent name is given</span><input value={child.name||''} onChange={event=>updateChild(index,'name',event.target.value)} placeholder="Enter student name" aria-invalid={!!error('name')}/><FieldError>{error('name')}</FieldError></label>
+       <label>Applying for Class <span className="enquiry-required">Required</span><select value={child.grade||''} onChange={event=>updateBoardClass(index,event.target.value)} aria-invalid={!!error('grade')}><option value="">Choose class</option>{CLASSES.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select><FieldError>{error('grade')}</FieldError></label>
+       <label>Date of Birth <span className="enquiry-optional">Optional</span><input type="date" max={localDateISO()} value={child.dateOfBirth||''} onChange={event=>updateChild(index,'dateOfBirth',event.target.value)} aria-invalid={!!error('dateOfBirth')}/><FieldError>{error('dateOfBirth')}</FieldError></label>
+       <fieldset className="enquiry-choice-field"><legend>Gender <span className="enquiry-optional">Optional</span></legend><div className="enquiry-choice-options">{['Male','Female'].map(option=><label className={`enquiry-choice ${child.gender===option?'selected':''}`} key={option}><input type="radio" name={`enquiry-gender-${index}`} checked={child.gender===option} onChange={()=>updateChild(index,'gender',option)}/><span>{option}</span></label>)}</div><FieldError>{error('gender')}</FieldError></fieldset>
+       <label>Board Preference<select value={child.board||'Not Yet Decided'} onChange={event=>updateChild(index,'board',event.target.value)} aria-invalid={!!error('board')}>{boardsFor(child.grade).map(item=><option key={item}>{item}</option>)}</select><FieldError>{error('board')}</FieldError></label>
+       <label>Previous School <span className="enquiry-optional">Optional</span><input value={child.previousSchool||''} onChange={event=>updateChild(index,'previousSchool',event.target.value)}/></label>
+       <label>Previous Grade / Class <span className="enquiry-optional">Optional</span><select value={child.previousGrade||''} onChange={event=>updateChild(index,'previousGrade',event.target.value)}><option value="">Select previous class</option>{CLASSES.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select></label>
+       <div className="enquiry-student-choices"><YesNo label="Aadhaar Card Available" name={`aadhaar-${index}`} value={child.aadhaarAvailable} onChange={value=>updateChild(index,'aadhaarAvailable',value)}/>{child.aadhaarAvailable===true&&<label>Aadhaar Card No. <span className="enquiry-optional">Optional</span><input type="tel" inputMode="numeric" value={child.aadhaarNumber||''} onChange={event=>updateChild(index,'aadhaarNumber',event.target.value)}/></label>}<YesNo label="PEN Number Available" name={`pen-${index}`} value={child.penAvailable} onChange={value=>updateChild(index,'penAvailable',value)}/>{child.penAvailable===true&&<label>PEN Number <span className="enquiry-optional">Optional</span><input value={child.penNumber||''} onChange={event=>updateChild(index,'penNumber',event.target.value)}/></label>}</div>
+      </div>}
+     </article>
+    })}
+   </div></section>
+
+   <section className="enquiry-section" aria-labelledby="enquiry-heading"><h2 id="enquiry-heading">Enquiry Details</h2><div className="enquiry-details-grid">
+    <label>Contact Channel<select value={form.source||'Call'} onChange={event=>changeForm({...form,source:event.target.value})}>{SOURCES.map(item=><option key={item}>{item}</option>)}</select></label>
+    <label>First Follow-up Date <span className="enquiry-required">Required</span><input type="date" required min={localDateISO()} value={form.followUp||''} onChange={event=>changeForm({...form,followUp:event.target.value})} aria-invalid={!!errors.followUp}/><FieldError>{errors.followUp}</FieldError></label>
+    <fieldset className="enquiry-sources"><legend>How Did You Hear About Our School?</legend><div className="enquiry-source-options">{heardSources.map(item=><label className="enquiry-source-chip" key={item}><input type="checkbox" checked={(form.heard||[]).includes(item)} onChange={event=>toggleHeard(item,event.target.checked)}/><span>{item}</span></label>)}</div></fieldset>
+    <label className="enquiry-remark">Remark <span className="enquiry-required">Required</span><textarea rows="2" required value={form.remarks||''} onChange={event=>changeForm({...form,remarks:event.target.value})} placeholder="Record the first conversation or enquiry note" aria-invalid={!!errors.remarks}/><FieldError>{errors.remarks}</FieldError></label>
+   </div></section>
+   {Object.keys(errors).length>0&&<p className="enquiry-error-summary" role="alert">Please correct the highlighted fields before saving.</p>}
+   <footer className="enquiry-actions"><button type="button" className="button secondary" onClick={close} disabled={saving}>Cancel</button><button type="submit" className="button primary" disabled={saving}>{saving?'Saving…':'Save Enquiry'}</button></footer>
+  </form>
+ </main>
 }
