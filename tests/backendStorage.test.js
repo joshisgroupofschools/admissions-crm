@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeInitialData} from '../src/data.js'
 import {CAPACITY_GROUPS} from '../src/capacityData.js'
-import {buildMigrationPlan,businessCounts} from '../src/services/backendStorage.js'
+import {buildMigrationPlan,businessCounts,isRemoteDeleteConflict} from '../src/services/backendStorage.js'
 
 function configuration(){
  const school={id:'school-test-id',code:'JOSHI-VIDYANIKETAN',name:"Joshi's Vidyaniketan"}
@@ -54,4 +54,11 @@ test('migration preflight stops when a family is missing its mobile number',()=>
  data.families=[{id:'FAM-test-family-2',parent:'Parent B',mobile:''}]
  const plan=buildMigrationPlan(data,config)
  assert.ok(plan.issues.some(issue=>issue.includes('mobile number is missing')))
+})
+
+test('backend sync creates UI defaults absent at login and still detects remote deletions',()=>{
+ const initialRemoteIds=new Set(['Families|family-present-at-login'])
+ assert.equal(isRemoteDeleteConflict('SchoolSettings|SETTING-heardSources',true,initialRemoteIds),false)
+ assert.equal(isRemoteDeleteConflict('Families|family-present-at-login',true,initialRemoteIds),true)
+ assert.equal(isRemoteDeleteConflict('Families|family-created-locally',false,initialRemoteIds),false)
 })

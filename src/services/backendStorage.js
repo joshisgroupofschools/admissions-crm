@@ -182,6 +182,10 @@ export {BUSINESS_TABLES,businessCounts,verificationSummary}
 let backendContext=null
 let saveQueue=Promise.resolve()
 
+export function isRemoteDeleteConflict(recordKey,hadBaseline,initialRemoteIds){
+  return Boolean(hadBaseline&&initialRemoteIds.has(recordKey))
+}
+
 export function activateBackendSession(token,loaded){
   const versions=new Map(),records=new Map()
   for(const table of BUSINESS_TABLES)for(const row of loaded.rows[table]||[]){versions.set(`${table}|${row.id}`,Number(row.version||0));records.set(`${table}|${row.id}`,row)}
@@ -218,7 +222,7 @@ async function syncSnapshot(nextData){
       const old=oldById.get(record.id)
       const remote=remoteRows.get(`${table}|${record.id}`)
       if(!remote){
-        if(old&&initialRemoteIds.has(`${table}|${record.id}`))throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
+        if(isRemoteDeleteConflict(`${table}|${record.id}`,Boolean(old),initialRemoteIds))throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
         pendingCreates.push(record)
         continue
       }

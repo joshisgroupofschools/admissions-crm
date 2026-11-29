@@ -598,6 +598,7 @@
  .dashboard-table tbody tr td{display:grid;align-content:start;gap:3px;min-width:0;height:auto;padding:7px 2px;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
  .dashboard-table tbody tr td::before{content:attr(data-label);color:var(--crm-muted);font-size:10px;line-height:1.2}
  .dashboard-table .dashboard-progress{display:none}
+ .dashboard-table tbody tr td[data-label="Progress"]{display:none}
  .dashboard-table tbody tr.dashboard-total{background:#f3f7ee}
  .dashboard-table tbody tr.dashboard-total th,.dashboard-table tbody tr.dashboard-total td{color:var(--crm-green)}
 }
