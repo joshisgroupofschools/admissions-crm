@@ -185,7 +185,11 @@ let saveQueue=Promise.resolve()
 export function activateBackendSession(token,loaded){
   const versions=new Map(),records=new Map()
   for(const table of BUSINESS_TABLES)for(const row of loaded.rows[table]||[]){versions.set(`${table}|${row.id}`,Number(row.version||0));records.set(`${table}|${row.id}`,row)}
-  backendContext={token,config:loaded.config,versions,records,baseline:copy(loaded.data)}
+  // The UI normalizer fills in default settings (for example heardSources and
+  // documents) that may not yet have a corresponding server row. Remember the
+  // IDs that really existed at login so these defaults can be created once,
+  // while a row deleted by another user is still reported as a conflict.
+  backendContext={token,config:loaded.config,versions,records,initialRemoteIds:new Set(records.keys()),baseline:copy(loaded.data)}
 }
 
 export function clearBackendSession(){backendContext=null;saveQueue=Promise.resolve()}
@@ -201,7 +205,7 @@ export function saveBackendState(nextData){
 
 async function syncSnapshot(nextData){
   if(!backendContext)throw new Error('The sign-in session has ended. Sign in again to save changes.')
-  const {token,config,versions}=backendContext
+  const {token,config,versions,initialRemoteIds}=backendContext
   const desired=desiredRecords(nextData,config)
   const current=desiredRecords(backendContext.baseline,config)
   const byId=table=>new Map((current[table]||[]).map(record=>[record.id,record]))
@@ -214,7 +218,7 @@ async function syncSnapshot(nextData){
       const old=oldById.get(record.id)
       const remote=remoteRows.get(`${table}|${record.id}`)
       if(!remote){
-        if(old)throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
+        if(old&&initialRemoteIds.has(`${table}|${record.id}`))throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
         pendingCreates.push(record)
         continue
       }
@@ -231,7 +235,7 @@ async function syncSnapshot(nextData){
       const batch=pendingCreates.slice(index,index+10)
       const saved=await backendApi.createBatch(token,table,batch,`live-create-${table}-${batch[0].id}-${newIdempotencyKey()}`)
       if(!Array.isArray(saved.items)||saved.items.length!==batch.length)throw new Error(`The shared database returned an incomplete ${table} save.`)
-      for(const item of saved.items){versions.set(`${table}|${item.id}`,Number(item.version||1));remoteRows.set(`${table}|${item.id}`,item)}
+      for(const item of saved.items){const key=`${table}|${item.id}`;versions.set(key,Number(item.version||1));remoteRows.set(key,item);initialRemoteIds.add(key)}
     }
   }
   const deletable=['RetentionHistory','PromotionHistory','WalkInLinks','WalkInChildren','FollowUps','Admissions','Retention','Students','WalkIns','Families','CapacityPlan']
@@ -242,7 +246,7 @@ async function syncSnapshot(nextData){
       const remote=remoteRows.get(`${table}|${record.id}`)
       if(!remote)continue
       await backendApi.delete(token,table,record.id,versions.get(`${table}|${record.id}`)??Number(remote.version||0),`live-delete-${table}-${record.id}-${newIdempotencyKey()}`)
-      versions.delete(`${table}|${record.id}`);remoteRows.delete(`${table}|${record.id}`)
+      versions.delete(`${table}|${record.id}`);remoteRows.delete(`${table}|${record.id}`);initialRemoteIds.delete(`${table}|${record.id}`)
     }
   }
   backendContext.baseline=nextData
