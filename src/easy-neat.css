@@ -69,3 +69,18 @@
  .dashboard-command details.dashboard-filters>summary small{font-size:9px}
  .enquiry-more-filters>summary span{font-size:8px}
 }
+
+/* One calm, readable type and colour system throughout the working screens. */
+:root{--crm-maroon:#78413c;--crm-maroon-button:#96563d;--crm-ink:#493f36;--crm-muted:#81766a;--crm-border:#e9dccb;--crm-grid:#eee6dc;--crm-green:#36734c;--crm-green-bg:#e5f0e5;--crm-yellow-bg:#fff7e9;--crm-red:#a95d52;font-family:'Nunito Sans','DM Sans',sans-serif}
+html,body,#root,.app-shell,.main-area,.content,button,input,select,textarea,table{font-family:'Nunito Sans','DM Sans',sans-serif}
+.page-header:not(.capacity-page-header) h1,.section-title h2,.modal-head h2,.settings-panel h2,.danger-panel h2,.dashboard-modal>header h2,.dashboard-command .dashboard-welcome-copy h1{font-family:'Nunito Sans','DM Sans',sans-serif;letter-spacing:-.25px}
+.capacity-page-header h1{font-family:'Nunito Sans','DM Sans',sans-serif!important;font-weight:750!important;letter-spacing:-.3px}
+.dashboard-command .dashboard-metric>strong{font-family:'Nunito Sans','DM Sans',sans-serif;font-weight:800}
+.capacity-matrix,.capacity-calculation,.records-excel-table,.dashboard-table{font-family:'Nunito Sans','DM Sans',sans-serif}
+.record-card,.walkin-card,.follow-card,.settings-panel,.panel{border-color:#e9dccb;border-radius:10px;background:#fffdfa;box-shadow:0 2px 7px #60432b0a}
+.button.primary{background:#96563d;border-color:#96563d;box-shadow:none}.button.primary:hover{background:#78413c;border-color:#78413c}
+.button.secondary,.close-button{color:#78413c;background:#fff8ed;border-color:#e9dccb}
+.student-meta,.walkin-title span,.student-date{color:#776c61}
+.badge.green{background:#e7f1e5;color:#36734c}.badge.red{background:#f8e9e5;color:#a95d52}.badge.amber{background:#fff2d7;color:#966a20}.badge.gray{background:#f1ede7;color:#756b61}
+.enquiries-filter-panel,.enquiry-more-filters,.dashboard-command details.dashboard-filters{box-shadow:none}
+@media(max-width:760px){.record-card,.walkin-card,.follow-card,.settings-panel,.panel{border-radius:9px}}
