@@ -243,3 +243,119 @@ body{color:#473c36;background:#fff8ed}
 
 @media(max-width:700px){.enquiry-fullscreen .enquiry-page{padding-bottom:100px}}
 .followups-register td[data-label="Action"] .button{display:block;width:100%;min-width:0;min-height:34px;padding:5px 6px;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.1}
+
+/* Readability pass: keep the school palette, but give the working text room to breathe. */
+body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
+.content{max-width:100%;}
+.brand strong{font-size:16px}
+.nav-item{font-size:14px;min-height:42px}
+.school-year{font-size:12px}
+.saved{font-size:12px}
+.page-header:not(.capacity-page-header) h1{font-size:25px}
+.page-header:not(.capacity-page-header) p{font-size:14px}
+.button{font-size:13px;min-height:40px}
+.dashboard-command{font-size:15px}
+.dashboard-command .dashboard-command-header.dashboard-welcome{min-height:82px;padding:14px 16px;gap:13px}
+.dashboard-command .dashboard-welcome-copy h1{font-size:25px;line-height:1.25}
+.dashboard-command .dashboard-welcome-copy p{font-size:14px;line-height:1.4}
+.dashboard-command .dashboard-welcome>.dashboard-add-button{min-height:42px;padding:0 16px;font-size:14px}
+.dashboard-command .dashboard-section-heading{margin-bottom:12px}
+.dashboard-command .dashboard-section-heading h2,.dashboard-command .dashboard-followups>strong{font-size:18px;line-height:1.3}
+.dashboard-command .dashboard-section-heading>span,.dashboard-command .dashboard-section-heading span{font-size:13px;line-height:1.45}
+.dashboard-command .dashboard-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dashboard-command .dashboard-metric{min-height:105px;padding:12px 14px;gap:6px}
+.dashboard-command .dashboard-metric-label{min-height:0;font-size:14px;line-height:1.35}
+.dashboard-command .dashboard-metric-label svg{width:18px;height:18px;padding:5px}
+.dashboard-command .dashboard-metric>strong{font-size:27px;line-height:1.1}
+.dashboard-command .dashboard-metric>small{font-size:12px;line-height:1.4}
+.dashboard-command details.dashboard-filters>summary{min-height:42px;padding:9px 13px;font-size:14px}
+.dashboard-command details.dashboard-filters>summary small{font-size:12px}
+.dashboard-filter-fields{gap:11px;padding:12px 13px 14px}
+.dashboard-filter-fields label{font-size:13px;gap:5px}
+.dashboard-filter-fields input,.dashboard-filter-fields select,.dashboard-filter-fields button{height:40px;padding:0 10px;font-size:13px}
+.dashboard-command .dashboard-target{padding:13px 16px;gap:9px}
+.dashboard-command .dashboard-target b,.dashboard-command .dashboard-target span{font-size:14px}
+.dashboard-command .dashboard-target>strong{font-size:20px}
+.dashboard-command .dashboard-mini-rates{font-size:13px;line-height:1.5}
+.dashboard-command .dashboard-followups{gap:8px;padding:12px 14px}
+.dashboard-command .dashboard-followups>button{min-height:44px;padding:8px 10px;font-size:13px}
+.dashboard-command .dashboard-followups>button b{font-size:18px}
+.dashboard-command .dashboard-followup-label{font-size:13px}
+.dashboard-command .dashboard-pipeline{padding:14px 16px}
+.dashboard-command .dashboard-pipeline-stages{gap:8px;margin-top:8px}
+.dashboard-command .dashboard-pipeline-stages button{min-height:52px;padding:9px 10px;gap:8px;font-size:13px}
+.dashboard-command .dashboard-pipeline-step{width:25px;height:25px;font-size:12px}
+.dashboard-command .dashboard-pipeline-stage-title{font-size:13px;line-height:1.35}
+.dashboard-command .dashboard-pipeline-stages button b{font-size:16px}
+.dashboard-command .dashboard-panel,.dashboard-command .dashboard-overview{padding:15px}
+.dashboard-command .dashboard-table{font-size:13px}
+.dashboard-command .dashboard-table thead th{padding:10px 9px;font-size:12px;line-height:1.35}
+.dashboard-command .dashboard-table tbody th,.dashboard-command .dashboard-table tbody td{padding:10px 9px;font-size:13px;line-height:1.4}
+.dashboard-command .dashboard-marketing-panel h3{font-size:15px}
+.dashboard-command .dashboard-marketing-panel p{font-size:12px;line-height:1.45}
+.dashboard-command .dashboard-marketing-row button{min-height:38px;font-size:13px}
+.dashboard-command .dashboard-marketing-row button b{font-size:14px}
+.dashboard-command .dashboard-marketing-row button small{font-size:12px}
+.dashboard-class-toggle{min-height:40px;padding:8px 12px;font-size:13px}
+.enquiries-filter-panel label,.enquiry-advanced-filters label{font-size:13px}
+.enquiries-filter-panel input,.enquiries-filter-panel select,.enquiry-advanced-filters input,.enquiry-advanced-filters select{height:42px;font-size:14px}
+.enquiry-more-filters>summary{min-height:40px;font-size:13px}
+.enquiry-more-filters>summary span{font-size:12px}
+.enquiries-filter-panel .enquiry-clear-filters{height:40px;font-size:13px}
+.enquiries-filter-panel .toolbar-count{font-size:12px}
+.enquiry-records-table th{font-size:12px;line-height:1.35}
+.enquiry-records-table td{font-size:13px;line-height:1.4;padding:9px 7px}
+.enquiry-records-table td small{font-size:12px}
+.enquiry-records-table td select{height:38px;font-size:12px}
+.followups-register{font-size:14px}
+.followups-register th{font-size:12px}
+.followups-register th,.followups-register td{padding:10px}
+.followups-register td small{font-size:12px}
+.followups-register td[data-label="Action"] .button{min-height:38px;font-size:12px}
+.walkin-card,.record-card,.follow-card,.settings-panel{font-size:14px}
+.settings-panel h2,.section-title h2{font-size:19px}
+.settings-panel p,.section-title p{font-size:13px;line-height:1.5}
+.form-grid label,.setting-field,.enquiry-page label{font-size:13px}
+.form-grid input,.form-grid select,.form-grid textarea,.setting-field input,.setting-field select,.setting-field textarea,.enquiry-page input,.enquiry-page select,.enquiry-page textarea{font-size:15px;min-height:42px}
+.enquiry-page textarea,.form-grid textarea{min-height:90px}
+.backend-gate-card>p{font-size:15px}
+.backend-code-label{font-size:14px}
+.backend-gate-submit,.backend-gate .button.primary{min-height:46px;font-size:14px}
+@media(max-width:1000px){.dashboard-command .dashboard-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-command .dashboard-pipeline-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .content{padding:14px 12px 28px!important}
+ .page-header:not(.capacity-page-header) h1{font-size:23px}
+ .page-header:not(.capacity-page-header) p{font-size:13px}
+ .dashboard-command .dashboard-welcome-copy h1{font-size:21px}
+ .dashboard-command .dashboard-welcome-copy p{font-size:13px}
+ .dashboard-command .dashboard-welcome>.dashboard-add-button{height:42px;min-height:42px;font-size:13px}
+ .dashboard-command .dashboard-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .dashboard-command .dashboard-metric{min-height:104px;padding:11px}
+ .dashboard-command .dashboard-metric-label{font-size:13px}
+ .dashboard-command .dashboard-metric>strong{font-size:25px}
+ .dashboard-command .dashboard-metric>small{font-size:12px}
+ .dashboard-command .dashboard-section-heading h2,.dashboard-command .dashboard-followups>strong{font-size:17px}
+ .dashboard-command .dashboard-section-heading>span,.dashboard-command .dashboard-section-heading span{font-size:12px}
+ .dashboard-command details.dashboard-filters>summary{align-items:flex-start;flex-wrap:wrap;font-size:13px}
+ .dashboard-command details.dashboard-filters>summary small{font-size:11px}
+ .dashboard-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-command .dashboard-pipeline-stages{grid-template-columns:1fr;gap:7px}
+ .dashboard-command .dashboard-pipeline-stages button{min-height:48px}
+ .dashboard-command .dashboard-table thead th{font-size:11px;padding:8px 6px}
+ .dashboard-command .dashboard-table tbody th,.dashboard-command .dashboard-table tbody td{font-size:12px;padding:9px 6px}
+ .enquiry-records-table tbody tr td{font-size:13px}
+ .enquiry-records-table tbody tr td:before{font-size:11px}
+ .followups-register tbody td{font-size:13px}
+ .followups-register tbody td:before{font-size:11px}
+ .form-grid label,.setting-field,.enquiry-page label{font-size:13px}
+ .form-grid input,.form-grid select,.form-grid textarea,.setting-field input,.setting-field select,.setting-field textarea,.enquiry-page input,.enquiry-page select,.enquiry-page textarea{font-size:16px}
+}
+@media(max-width:420px){
+ .dashboard-command .dashboard-metric-grid{gap:8px}
+ .dashboard-command .dashboard-metric{min-height:110px;padding:10px}
+ .dashboard-command .dashboard-metric-label{font-size:12px}
+ .dashboard-command .dashboard-metric>small{font-size:11px}
+ .dashboard-command .dashboard-welcome-copy h1{font-size:19px}
+ .dashboard-command .dashboard-welcome-copy p{font-size:12px}
+ .dashboard-command .dashboard-welcome>.dashboard-add-button{grid-column:1/-1;width:100%;margin-top:3px}
+}
