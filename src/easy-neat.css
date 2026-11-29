@@ -6,7 +6,6 @@
 .page-header:not(.capacity-page-header) .header-actions{flex:0 0 auto}
 .dashboard-command .dashboard-command-header.dashboard-welcome{grid-template-columns:46px minmax(0,1fr) auto;min-height:84px;gap:11px;padding:12px 15px;margin-bottom:10px;border-radius:12px}
 .dashboard-welcome-icon{width:44px;height:44px;border-radius:13px}
-.dashboard-command .dashboard-welcome-copy .dashboard-welcome-eyebrow{font-size:9px;margin-bottom:2px}
 .dashboard-command .dashboard-welcome-copy h1{font-size:22px}
 .dashboard-command .dashboard-welcome-copy p{margin-top:3px;font-size:11px}
 .dashboard-command .dashboard-metric-grid{gap:8px}
@@ -99,7 +98,6 @@ body{color:#443d35;background:#faf7ef}
 .page-header:not(.capacity-page-header) h1,.capacity-page-header h1{color:#3f684e!important}
 .dashboard-command .dashboard-command-header.dashboard-welcome{border-color:#d9e2cf;background:#f1f4e8;box-shadow:none}
 .dashboard-welcome-icon{background:#e1ecd9;color:#52745b;box-shadow:inset 0 0 0 1px #d3dfcb}
-.dashboard-command .dashboard-welcome-copy .dashboard-welcome-eyebrow{color:#668369}
 .dashboard-command .dashboard-welcome-copy h1{color:#3f684e}
 .dashboard-command .dashboard-welcome-copy p{color:#625d50}
 .dashboard-command .dashboard-welcome>.dashboard-add-button,.dashboard-add-button,.button.primary{background:#52745b;border-color:#52745b;color:white;box-shadow:none}
@@ -162,6 +160,7 @@ body{color:#443d35;background:#faf7ef}
 .backend-code-label input{padding:12px 13px;border-color:#ded8c9;border-radius:8px;background:#fff;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:18px;letter-spacing:.15em;color:#443d35}
 .backend-code-label input::placeholder{color:#a19a8c;letter-spacing:0}
 .backend-code-label input:focus{border-color:#779272;box-shadow:0 0 0 3px #6c92701a}
+.backend-code-label input:focus-visible{outline:2px solid #6c9270;outline-offset:2px}
 .backend-gate-submit,.backend-gate .button.primary{min-height:42px;border-radius:8px;background:#52745b;border-color:#52745b;color:#fff;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:13px;font-weight:750}
 .backend-gate-submit:hover,.backend-gate .button.primary:hover{background:#3f684e;border-color:#3f684e}
 .backend-gate-progress{color:#63745f;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:13px}
