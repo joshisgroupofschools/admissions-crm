@@ -1,10 +1,7 @@
-import {groupFor,GROUPS as LEGACY_GROUPS,localDateISO,normalizeBoard,normalizeGroupName} from '../data.js'
+import {groupFor,GROUPS as LEGACY_GROUPS,normalizeBoard,normalizeGroupName} from '../data.js'
 import {CAPACITY_GROUPS, capacityRows, totalsForRows} from '../capacityData.js'
 
 export function promotionFor(student){const board=normalizeBoard(student.board),grade=student.grade,isEuro=board==='EuroKids';let next;if(grade==='Grade 10'||(isEuro&&['E.Sr','E.Sr-2','UKG'].includes(grade)))return{grade:'Graduated / Promoted Out',board,groups:[],schoolExit:true};if(grade==='PG')next='Nursery';else if(grade==='PG-2')next='Nursery-2';else if(grade==='Nursery')next=isEuro?'E.Jr':'LKG';else if(grade==='Nursery-2')next='E.Jr-2';else if(grade==='LKG')next=isEuro?'E.Sr':'UKG';else if(grade==='UKG')next=isEuro?'Graduated / Promoted Out':'Grade 1';else if(grade==='E.Jr')next='E.Sr';else if(grade==='E.Jr-2')next='E.Sr-2';else if(grade==='E.Sr'||grade==='E.Sr-2')return{grade:'Graduated / Promoted Out',board,groups:[],schoolExit:true};else if(/^Grade \d+$/.test(grade))next=`Grade ${Number(grade.replace('Grade ',''))+1}`;else return{grade:'Choose next class',board,groups:[],requiresReview:true};if(next==='Graduated / Promoted Out')return{grade:next,board,groups:[],schoolExit:true};const groups=groupFor(board,next);return{grade:next,board,groups,...(!groups.length?{requiresReview:true}:{})}}
-const effectiveLeft=(s,cutoff)=>s.status==='Left / TC Issued'&&s.leavingDate&&s.leavingDate<=cutoff
-export function retentionSummary(data){const records=data.retention||[],today=localDateISO();return{prior:records.filter(s=>!effectiveLeft(s,today)).length,couldLeave:records.filter(s=>s.status==='Could Leave').length,promotedOut:records.filter(s=>s.promotionApplied&&promotionFor(s).schoolExit).length,retained:records.filter(s=>s.status==='Continuing'&&!promotionFor(s).schoolExit).length}}
-
 // Compatibility for the existing dashboard's six-group performance panel.
 const legacyIds=['eurokids','ssc-kg','ssc-1-5','ssc-6-10','cbse-1-5','cbse-6-10']
 export function capacityByGroup(data,group){
