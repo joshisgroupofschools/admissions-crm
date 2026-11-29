@@ -9,8 +9,8 @@ const cleanYear=value=>String(value||'').replace(/[\u2013\u2014\u2212]/g,'-').re
 const norm=value=>String(value||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ')
 const copy=value=>structuredClone(value)
 const stripInternal=record=>{const result={...record};delete result._backendVersion;return result}
-export async function loadBackendState(token){
-  const response=await backendApi.bootstrap(token)
+export async function loadBackendState(token,initialBootstrap=null){
+  const response=initialBootstrap||await backendApi.bootstrap(token)
   const result=response.tables||{}
   const school=result.Schools.find(row=>row.code==='JOSHI-VIDYANIKETAN')||result.Schools[0]
   if(!school)throw new Error('The school setup is missing from the shared database.')
