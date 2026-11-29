@@ -603,6 +603,17 @@
  .dashboard-table tbody tr.dashboard-total th,.dashboard-table tbody tr.dashboard-total td{color:var(--crm-green)}
 }
 
+/* Friendlier dashboard accents that stay within the existing warm palette. */
+.dashboard-command-header{padding:14px 16px;margin-bottom:10px;border:1px solid var(--crm-border);border-radius:12px;background:linear-gradient(120deg,#fffdfa 0%,#fff3df 100%);box-shadow:0 3px 12px #7a2e2e0a}
+.dashboard-metric{border-left:3px solid #d5a16b;border-radius:11px;box-shadow:0 3px 11px #7a2e2e08;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.dashboard-metric.green{border-left-color:#4b9a62}.dashboard-metric.amber{border-left-color:#d5a246}.dashboard-metric.red{border-left-color:#c66a5b}
+.dashboard-metric:hover{transform:translateY(-2px);box-shadow:0 7px 16px #7a2e2e14}
+.dashboard-overview,.dashboard-panel,.dashboard-pipeline,.dashboard-target,.dashboard-followups{border-radius:12px}
+.dashboard-followups>button{transition:background .15s ease,color .15s ease}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c9824b;outline-offset:2px}
+::selection{background:#f2d9bd;color:#603522}
+@media(max-width:760px){.dashboard-command-header{padding:12px;border-radius:10px}}
+
 /* Retention distinguishes the school capacity total from imported student rows. */
 .retention-stats{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
 .retention-stat-source{cursor:default}
