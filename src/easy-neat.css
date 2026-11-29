@@ -152,6 +152,21 @@ body{color:#443d35;background:#faf7ef}
 .form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,.enquiries-filter-panel input:focus,.enquiries-filter-panel select:focus{border-color:#91a88a;box-shadow:0 0 0 3px #6c92701a;outline:none}
 ::selection{background:#dae8d5;color:#31513c}
 @media(max-width:760px){.sidebar{background:#f0f2e8!important}}
+.backend-gate{background:#f3f4e9;color:#443d35;font-family:'Nunito Sans','DM Sans',sans-serif}
+.backend-gate-card{width:min(100%,440px);gap:11px;padding:30px;background:#fffefa;border-color:#dfe3d4;border-radius:16px;box-shadow:0 8px 24px #47583b12}
+.backend-gate-mark{width:46px;height:46px;border-radius:13px;background:#e3ecd9;color:#52745b}
+.backend-gate-card .eyebrow{margin-top:2px;color:#687d61;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:10px;letter-spacing:.08em}
+.backend-gate-card h1{margin:0;color:#3f684e;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:28px;font-weight:800;letter-spacing:-.4px}
+.backend-gate-card>p{margin:0 0 5px;color:#6f6a5d;font-size:14px;line-height:1.45}
+.backend-code-label{gap:6px;color:#514b40;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:13px;font-weight:700}
+.backend-code-label input{padding:12px 13px;border-color:#ded8c9;border-radius:8px;background:#fff;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:18px;letter-spacing:.15em;color:#443d35}
+.backend-code-label input::placeholder{color:#a19a8c;letter-spacing:0}
+.backend-code-label input:focus{border-color:#779272;box-shadow:0 0 0 3px #6c92701a}
+.backend-gate-submit,.backend-gate .button.primary{min-height:42px;border-radius:8px;background:#52745b;border-color:#52745b;color:#fff;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:13px;font-weight:750}
+.backend-gate-submit:hover,.backend-gate .button.primary:hover{background:#3f684e;border-color:#3f684e}
+.backend-gate-progress{color:#63745f;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:13px}
+.backend-gate-error{border:1px solid #e8cfc6;background:#f8eeea;color:#945448;font-family:'Nunito Sans','DM Sans',sans-serif}
+.top-actions .saved{font-family:'Nunito Sans','DM Sans',sans-serif}
 
 /* Remove repeated context and keep the working area straightforward. */
 .page-header:not(.capacity-page-header)>.eyebrow,.page-header:not(.capacity-page-header) .eyebrow{display:none}
