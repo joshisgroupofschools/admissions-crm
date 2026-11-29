@@ -72,7 +72,7 @@
 /* One calm, readable type and colour system throughout the working screens. */
 :root{--crm-maroon:#78413c;--crm-maroon-button:#96563d;--crm-ink:#493f36;--crm-muted:#81766a;--crm-border:#e9dccb;--crm-grid:#eee6dc;--crm-green:#36734c;--crm-green-bg:#e5f0e5;--crm-yellow-bg:#fff7e9;--crm-red:#a95d52;font-family:'Nunito Sans','DM Sans',sans-serif}
 html,body,#root,.app-shell,.main-area,.content,button,input,select,textarea,table{font-family:'Nunito Sans','DM Sans',sans-serif}
-.app-shell *,.backend-gate *{font-family:'Nunito Sans','DM Sans',sans-serif}
+.app-shell *,.backend-gate *{font-family:'Nunito Sans','DM Sans',sans-serif!important}
 .page-header:not(.capacity-page-header) h1,.section-title h2,.modal-head h2,.settings-panel h2,.danger-panel h2,.dashboard-modal>header h2,.dashboard-command .dashboard-welcome-copy h1{font-family:'Nunito Sans','DM Sans',sans-serif;letter-spacing:-.25px}
 .capacity-page-header h1{font-family:'Nunito Sans','DM Sans',sans-serif!important;font-weight:750!important;letter-spacing:-.3px}
 .dashboard-command .dashboard-metric>strong{font-family:'Nunito Sans','DM Sans',sans-serif;font-weight:800}
@@ -166,6 +166,9 @@ body{color:#443d35;background:#faf7ef}
 .backend-gate-progress{color:#63745f;font-family:'Nunito Sans','DM Sans',sans-serif;font-size:13px}
 .backend-gate-error{border:1px solid #e8cfc6;background:#f8eeea;color:#945448;font-family:'Nunito Sans','DM Sans',sans-serif}
 .top-actions .saved{font-family:'Nunito Sans','DM Sans',sans-serif}
+.enquiry-page input:focus,.enquiry-page select:focus,.enquiry-page textarea:focus{outline-color:#6c9270;border-color:#779272}
+.enquiry-choice.selected{border-color:#6c9270;background:#e6f0e4;color:#3f684e!important}
+.enquiry-choice input{accent-color:#52745b}
 
 /* Remove repeated context and keep the working area straightforward. */
 .page-header:not(.capacity-page-header)>.eyebrow,.page-header:not(.capacity-page-header) .eyebrow{display:none}
