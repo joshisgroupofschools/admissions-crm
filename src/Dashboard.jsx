@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {ArrowDownRight,CalendarDays,CalendarRange,CheckCircle2,ChevronRight,ClipboardCheck,Clock3,GraduationCap,Target,Users} from 'lucide-react'
+import {ArrowDownRight,CalendarDays,CalendarRange,CheckCircle2,ChevronRight,ClipboardCheck,Clock3,GraduationCap,Sun,Target,Users} from 'lucide-react'
 import {BOARDS,CLASSES,FORMALITY_STAGES,GROUPS,HEARD_SOURCES,SOURCES,formalitiesStage,normalizeBoard,normalizeGroupName,isAdmissionStage} from './data'
 import {localDateISO} from './data'
 import {capacityByGroup} from './calculations/capacity'
@@ -17,6 +17,7 @@ const ratio=(a,b)=>b?Math.round(a/b*100):0
 function SortHead({children,sortKey,sort,setSort,className=''}){return <th className={className}><button type="button" className="dashboard-sort" onClick={()=>setSort({key:sortKey,dir:sort.key===sortKey&&sort.dir==='asc'?'desc':'asc'})}>{children}{sort.key===sortKey&&<span aria-hidden="true">{sort.dir==='asc'?' ↑':' ↓'}</span>}</button></th>}
 function Progress({value}){return <span className="dashboard-progress"><i style={{width:`${Math.min(100,Math.max(0,value))}%`}}/></span>}
 function MetricButton({label,value,sub,onClick,tone='',icon:Icon}){return <button type="button" className={`dashboard-metric ${tone}`} onClick={onClick}><span className="dashboard-metric-label">{Icon&&<Icon size={15} aria-hidden="true"/>}{label}</span><strong>{money(value)}</strong>{sub&&<small>{sub}</small>}</button>}
+const welcomeTime=()=>{const hour=new Date().getHours();return hour<12?'morning':hour<17?'afternoon':'evening'}
 function ModalShell({title,subtitle,onClose,children}){return <div className="dashboard-modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="dashboard-modal" role="dialog" aria-modal="true" aria-label={title}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button type="button" onClick={onClose} aria-label="Close">×</button></header>{children}</section></div>}
 
 function GroupPerformance({data,students,openDetail}){
@@ -97,7 +98,7 @@ export function Dashboard({data,filtered,filters,setFilters,openDetail,setPage})
  const pipelineTotal=formTaken.length
 
  return <div className="dashboard-command">
-  <div className="dashboard-command-header"><div><h1>Admissions at a glance</h1><span>Academic year {settings.year} · Every enquiry is a chance to welcome a family.</span></div><button type="button" className="dashboard-add-button" onClick={()=>document.dispatchEvent(new Event('open-enquiry'))}>+ Add New Enquiry</button></div>
+  <div className="dashboard-command-header dashboard-welcome"><div className="dashboard-welcome-icon" aria-hidden="true"><Sun size={25}/><span>Welcome</span></div><div className="dashboard-welcome-copy"><span className="dashboard-welcome-eyebrow">JOSHI'S VIDYANIKETAN · {settings.year}</span><h1>Good {welcomeTime()}, admissions team!</h1><p>Every kind conversation brings a family closer to finding their place here.</p></div><button type="button" className="dashboard-add-button" onClick={()=>document.dispatchEvent(new Event('open-enquiry'))}>+ Add New Enquiry</button></div>
   <div className="dashboard-filters" aria-label="Dashboard filters"><strong>Filters</strong><label>From date<input type="date" value={filters.from} onChange={e=>setFilters({...filters,from:e.target.value})}/></label><label>To date<input type="date" value={filters.to} onChange={e=>setFilters({...filters,to:e.target.value})}/></label><label>Board<select value={filters.board} onChange={e=>setFilters({...filters,board:e.target.value})}><option value="">All boards</option>{BOARDS.map(x=><option key={x}>{x}</option>)}</select></label><label>Class<select value={filters.grade} onChange={e=>setFilters({...filters,grade:e.target.value})}><option value="">All classes</option>{CLASSES.map(x=><option key={x}>{x}</option>)}</select></label><label>Group<select value={filters.group} onChange={e=>setFilters({...filters,group:e.target.value})}><option value="">All groups</option>{GROUPS.map(x=><option key={x}>{x}</option>)}</select></label><button type="button" onClick={()=>setFilters(filterInitial)}>Reset filters</button></div>
 
   <section className="dashboard-overview"><div className="dashboard-section-heading"><h2>A quick look at the school</h2><span>See new families, visits and places still to fill.</span></div><div className="dashboard-metric-grid">
