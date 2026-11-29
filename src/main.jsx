@@ -5,4 +5,5 @@ import './styles.css'
 import './design-system.css'
 import './enquiry-form.css'
 import './friendly-dashboard.css'
+import './easy-neat.css'
 createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>)
