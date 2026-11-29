@@ -152,3 +152,44 @@ body{color:#443d35;background:#faf7ef}
 .form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,.enquiries-filter-panel input:focus,.enquiries-filter-panel select:focus{border-color:#91a88a;box-shadow:0 0 0 3px #6c92701a;outline:none}
 ::selection{background:#dae8d5;color:#31513c}
 @media(max-width:760px){.sidebar{background:#f0f2e8!important}}
+
+/* Remove repeated context and keep the working area straightforward. */
+.page-header:not(.capacity-page-header)>.eyebrow,.page-header:not(.capacity-page-header) .eyebrow{display:none}
+.school-year{margin:0 9px 17px;padding:8px 10px;border-radius:7px;background:#e6ebda;color:#52684e;font-size:11px;font-weight:650}
+.nav-label{color:#75806e;font-size:10px;letter-spacing:.5px}
+.sidebar{padding:19px 13px 16px!important}
+.brand{padding:0 7px 17px!important}
+.brand strong{color:#3f684e;font-family:'Nunito Sans',sans-serif;font-size:15px;letter-spacing:0}
+.brand span{color:#77816d;letter-spacing:.7px}
+.main-area{margin-left:230px!important}
+.sidebar{width:230px!important}
+.topbar{justify-content:flex-end;padding:0 24px!important}
+.mobile-menu{margin-right:auto}
+.saved{color:#687365;font-size:11px}
+.saved i{background:#6c9270!important}
+.content{padding:23px 25px 38px!important}
+.page-header:not(.capacity-page-header){margin-bottom:12px;padding:10px 13px}
+.page-header:not(.capacity-page-header) p{max-width:760px}
+.dashboard-command .dashboard-command-header.dashboard-welcome{min-height:72px;padding:10px 13px;margin-bottom:9px}
+.dashboard-welcome-icon{width:40px;height:40px}
+.dashboard-command .dashboard-welcome-copy h1{font-size:20px;line-height:1.2}
+.dashboard-command .dashboard-welcome-copy p{margin-top:2px;font-size:10px}
+.dashboard-command .dashboard-section-heading>span{display:none}
+.dashboard-command .dashboard-overview{padding:11px;margin-bottom:9px}
+.dashboard-command .dashboard-section-heading{margin-bottom:8px}
+.dashboard-command .dashboard-metric{min-height:78px;padding:8px 10px;gap:4px}
+.dashboard-command .dashboard-metric>strong{font-size:20px}
+.dashboard-command .dashboard-metric>small{font-size:9px}
+.dashboard-command .dashboard-target{padding:9px 12px}
+.dashboard-command .dashboard-followups{padding:8px 10px;margin-bottom:9px}
+.dashboard-command .dashboard-pipeline{padding:10px;margin-bottom:9px}
+.dashboard-command .dashboard-pipeline-stages{margin-top:4px;gap:5px}
+.dashboard-command .dashboard-pipeline-stages button{min-height:38px}
+.dashboard-command .dashboard-panel{padding:10px}
+.dashboard-command,.page-header,.form-body,.settings-panel,.records-table-scroll{font-size:14px}
+.setting-field,.form-grid label,.enquiries-filter-panel label{font-size:12px}
+.form-grid input,.form-grid select,.form-grid textarea,.setting-field input,.setting-field select,.setting-field textarea{font-size:14px}
+.records-excel-table{font-size:12px}
+.records-excel-table th,.records-excel-table td{padding:8px 9px}
+@media(max-width:900px){.main-area{margin-left:0!important}.sidebar{width:250px!important}.content{padding:18px 15px 32px!important}}
+@media(max-width:760px){.topbar{justify-content:space-between;padding:0 12px!important}.content{padding:14px 11px 30px!important}.dashboard-command .dashboard-section-heading>span{display:none}}
