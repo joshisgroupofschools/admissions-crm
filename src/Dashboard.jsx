@@ -106,12 +106,12 @@ export function Dashboard({data,filtered,filters,setFilters,openDetail,setPage})
    <MetricButton icon={ClipboardCheck} label="Walk-in Forms" value={walks.length} sub={`${walkPositive.length} positive · ${walkNegative.length} negative · ${walkPending.length} pending`} onClick={openWalk}/>
    <MetricButton icon={GraduationCap} label="Admissions in progress" value={formTaken.length} sub="From admission form taken onward" onClick={()=>openDetail('Admissions (form taken onward)',formTaken)} tone="green"/>
    <MetricButton icon={CheckCircle2} label="Admissions completed" value={confirmed.length} sub="Families who completed all steps" onClick={()=>openDetail('Confirmed admissions',confirmed)} tone="green"/>
-   <MetricButton icon={Target} label="Admissions still needed" value={annualAdmissionsYet} sub={`${money(annualRemaining)} places remain to fill`} onClick={()=>setPage('Capacity Planning')} tone="amber"/>
+   <MetricButton icon={Target} label="Admissions still needed" value={annualAdmissionsYet} sub="Based on current group capacity" onClick={()=>setPage('Capacity Planning')} tone="amber"/>
    <MetricButton icon={ArrowDownRight} label="Closed as lost" value={lost.length} sub="Families who chose not to proceed" onClick={()=>openDetail('Lost enquiries',lost)} tone="red"/>
   </div></section>
 
-  <section className="dashboard-target"><div><b>Your school-wide admission goal</b><span>{money(capacityReceived)} received · {money(capacityTarget)} target · {money(capacityRequired)} still needed</span></div><strong>{achievement}%</strong><Progress value={achievement}/></section>
-  <div className="dashboard-mini-rates"><span>Enquiry → walk-in <b>{rates.enquiryWalkin}%</b></span><span>Walk-in → admission <b>{rates.walkinAdmission}%</b></span><span>Overall admission conversion <b>{rates.overall}%</b></span><span>Not contacted <b>{money(newLeads.length)}</b></span></div>
+  <section className="dashboard-target"><div><b>Progress toward the school goal</b><span>{money(capacityReceived)} of {money(capacityTarget)} admissions received</span></div><strong>{achievement}%</strong><Progress value={achievement}/></section>
+  <div className="dashboard-mini-rates"><span>Enquiry → walk-in <b>{rates.enquiryWalkin}%</b></span><span>Walk-in → admission <b>{rates.walkinAdmission}%</b></span><span>Overall admission conversion <b>{rates.overall}%</b></span></div>
 
   <section className="dashboard-followups"><strong>Follow-ups</strong>{[["Overdue",overdue,'red',Clock3],['Today',due,'amber',CalendarDays],['Tomorrow',tomorrowRows,'',CalendarDays],['Upcoming · 7 days',upcoming,'',CalendarRange]].map(([label,records,tone,Icon])=><button key={label} className={tone} onClick={()=>openDetail(`${label} follow-ups`,records,{defaultSort:'Earliest Follow-up First'})}><span className="dashboard-followup-label"><Icon size={14} aria-hidden="true"/>{label}</span><b>{money(records.length)}</b></button>)}</section>
 
