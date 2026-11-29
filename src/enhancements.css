@@ -602,3 +602,9 @@
  .dashboard-table tbody tr.dashboard-total{background:#f3f7ee}
  .dashboard-table tbody tr.dashboard-total th,.dashboard-table tbody tr.dashboard-total td{color:var(--crm-green)}
 }
+
+/* Retention distinguishes the school capacity total from imported student rows. */
+.retention-stats{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+.retention-stat-source{cursor:default}
+.retention-source-note{margin:0 0 16px;padding:10px 12px;border:1px solid var(--crm-border);border-radius:8px;background:var(--crm-yellow-bg);color:#6d5947;font-size:12px;line-height:1.45}
+@media(max-width:760px){.retention-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.retention-source-note{font-size:11px}}

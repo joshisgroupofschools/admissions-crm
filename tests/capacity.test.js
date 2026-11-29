@@ -17,6 +17,13 @@ test('starts with the supplied capacity plan and no invented student records',()
   assert.equal(CAPACITY_GROUPS.flatMap(group=>capacityRows(data,group.id)).reduce((n,row)=>n+row.priorStrength,0),1394)
 })
 
+test('school actual strength comes from the existing capacity plan, not the empty retention roster',()=>{
+  const data=makeInitialData()
+  const summedCurrentStrength=CAPACITY_GROUPS.flatMap(group=>capacityRows(data,group.id)).reduce((sum,row)=>sum+row.currentStrength,0)
+  assert.equal(groupScopeTotals(data).currentStrength,summedCurrentStrength)
+  assert.equal(data.retention.length,0)
+})
+
 test('group performance reports summed sections instead of class count',()=>{
   const data=makeInitialData()
   assert.equal(capacityByGroup(data,'EUROKIDS').sections,14)
