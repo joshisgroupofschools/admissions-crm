@@ -448,10 +448,6 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
 .saved{display:flex!important;white-space:nowrap;font-size:11px}
 .saved.save-failed{color:var(--crm-red)}
 .saved.save-failed i{background:var(--crm-red)!important}
-.nav-help{display:grid;gap:5px;margin-top:auto;padding:12px;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper-warm)}
-.nav-help strong{color:var(--crm-maroon);font-size:13px}
-.nav-help span{color:var(--crm-muted);font-size:11px;line-height:1.4}
-.nav-help button{display:flex;align-items:center;gap:5px;width:max-content;margin-top:2px;padding:0;border:0;background:none;color:var(--crm-maroon-button);font:700 11px 'Nunito Sans','DM Sans',sans-serif;cursor:pointer}
 .nav-item[aria-current="page"]{box-shadow:inset 3px 0 var(--crm-maroon-button)}
 .followups-register th:nth-child(1){width:26%}.followups-register th:nth-child(2){width:18%}.followups-register th:nth-child(3){width:15%}.followups-register th:nth-child(4){width:18%}.followups-register th:nth-child(5){width:13%}.followups-register th:nth-child(6){width:10%}
 .followup-phone{color:var(--crm-maroon-button);text-decoration:none;border-bottom:1px dotted var(--crm-maroon-button);white-space:nowrap}

@@ -33,10 +33,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .nav-item { min-height: 42px; border-radius: 9px; color: #edf1e9 !important; font-size: 13px; }
 .nav-item:hover { background: #ffffff12 !important; color: #fff !important; }
 .nav-item.active { background: #f1ead9 !important; color: #29463a !important; box-shadow: none !important; font-weight: 800; }
-.nav-help { border-color: #ffffff28 !important; background: #ffffff0c !important; color: #fffaf0; }
-.nav-help strong { color: #fffaf0 !important; }
-.nav-help span { color: #d1dccb !important; }
-.nav-help button { color: #e4c98f !important; }
 .topbar { min-height: 62px; padding: 0 26px; border-color: var(--crm-border); background: var(--crm-paper) !important; }
 .topbar-page-name { min-width: 0; overflow: hidden; color: #29463a !important; font-size: 15px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .content { width: 100%; max-width: 1700px; padding: 22px 26px 38px; }
@@ -224,6 +220,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .student-history-entry p { margin: 5px 0 0; color: #444d44; font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .student-history-entry small { display: inline-block; margin-top: 5px; color: #8d593d; font-size: 10px; font-weight: 700; }
 .student-history-empty { margin: 0; padding: 20px 14px; border: 1px dashed #d9d7c9; border-radius: 9px; color: var(--crm-muted); font-size: 12px; text-align: center; }
+@media (min-width: 901px) { .back-dashboard { display: none !important; } }
 
 @media (max-width: 1100px) {
   .dashboard-middle-grid { grid-template-columns: 1fr; gap: 18px; }
@@ -292,4 +289,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .dashboard-metric-grid { gap: 6px; }
   .dashboard-followups { gap: 6px; }
   .dashboard-followups > button { padding: 7px 8px; }
+}
+@media (max-width: 430px) {
+  .topbar { gap: 6px; padding-right: 10px !important; padding-left: 10px !important; }
+  .topbar-page-name { font-size: 13px !important; }
+  .top-actions { gap: 6px !important; }
+  .topbar-add-enquiry { padding-right: 9px !important; padding-left: 9px !important; font-size: 12px !important; }
+  .topbar .button.small { min-height: 38px; padding-right: 8px !important; padding-left: 8px !important; font-size: 12px !important; }
+  .settings-panel .header-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .settings-panel .header-actions .button { width: 100%; white-space: normal; text-align: center; }
 }

@@ -1,4 +1,4 @@
-import {ArrowRight, BookOpen, ClipboardCheck, GraduationCap, LayoutDashboard, ListTodo, Menu, Settings, Users} from 'lucide-react'
+import {BookOpen, ClipboardCheck, GraduationCap, LayoutDashboard, ListTodo, Menu, Settings, Users} from 'lucide-react'
 
 const NAV_ITEMS=[
   ['Dashboard',LayoutDashboard],
@@ -17,7 +17,6 @@ export function AppShell({page,setPage,year,mobileNav,setMobileNav,saveStatus,on
       <div className="school-year">Academic year {year}</div>
       <div className="nav-label">MENU</div>
       <nav>{NAV_ITEMS.map(([name,Icon])=><button className={`nav-item ${page===name?'active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setMobileNav(false)}}><Icon size={18}/><span>{name}</span></button>)}</nav>
-      <div className="nav-help"><strong>Need a hand?</strong><span>Open the simple step-by-step guide.</span><button type="button" onClick={()=>{setPage('How to use');setMobileNav(false)}}>How to use the CRM <ArrowRight size={13}/></button></div>
     </aside>
     {mobileNav&&<button type="button" className="mobile-nav-scrim" aria-label="Close navigation menu" onClick={()=>setMobileNav(false)}/>}
     <main className="main-area">

@@ -36,7 +36,7 @@ function studentHistoryEntries(student,draft,data){
 }
 
 export function AppOverlays(props){
-const {notice,setNotice,walk,setWalk,walkDraft,setWalkDraft,process,students,match,setMatch,family,edit,draft,setDraft,data,saveEdit,setEdit,stageDraft,setStageDraft,saveStageChange,followModal,followDraft,setFollowDraft,followCallLost,stageOptions,saveFollow,detail,setDetail,openEdit,openWalk,tomorrowDate}=props;
+const {notice,setNotice,walk,setWalk,walkDraft,setWalkDraft,process,students,match,setMatch,family,edit,draft,setDraft,data,saveEdit,setEdit,stageDraft,setStageDraft,saveStageChange,followModal,setFollowModal,followDraft,setFollowDraft,followCallLost,stageOptions,saveFollow,detail,setDetail,openEdit,openWalk,tomorrowDate}=props;
 const recordHistory=studentHistoryEntries(edit,draft,data)
 return <>
  {notice&&<div className="toast"><Check size={16}/>{notice}<button onClick={()=>setNotice('')}>-</button></div>}
@@ -49,4 +49,4 @@ return <>
 
 function WalkOutcomeSelect({value,onChange}){return <select value={value==='Pending'?'':value} onChange={e=>onChange(e.target.value||'Pending')}><option value=''>Pending (not filled yet)</option>{WALK_IN_OUTCOMES.filter(x=>x!=='Pending').map(x=><option key={x}>{x}</option>)}</select>}
 function Section({n,title,note}){return <div className="form-section-title"><span>{n}</span><div><strong>{title}</strong>{note&&<small>{note}</small>}</div></div>}
-function Modal({title,subtitle,close,children,wide,fullScreen}){return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}><div className={`modal ${wide?'wide':''} ${fullScreen?'full-screen':''}`}><div className="modal-head"><div><h2>{title}</h2><p>{subtitle}</p></div><button className="close-button" onClick={close}><X size={18}/></button></div>{children}</div></div>}
+function Modal({title,subtitle,close,children,wide,fullScreen}){return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}><div className={`modal ${wide?'wide':''} ${fullScreen?'full-screen':''}`}><div className="modal-head"><div><h2>{title}</h2><p>{subtitle}</p></div><button type="button" className="close-button" aria-label="Close dialog" onClick={close}><X size={18}/></button></div>{children}</div></div>}
