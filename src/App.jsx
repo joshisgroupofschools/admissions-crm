@@ -20,6 +20,7 @@ import {Enquiries,Followups,SettingsPage,stageOptions,StudentRow,Walkins} from '
 import './styles.css'
 import './enhancements.css'
 import './usability.css'
+import './design-system.css'
 const today=()=>todayISO()
 const tomorrowDate=()=>{const date=new Date(`${todayISO()}T12:00:00`);date.setDate(date.getDate()+1);return todayISO(date)}
 const matchesStudentSearch=(s,f,query)=>[s.name,s.id,s.admissionNumber,s.grade,s.board,s.source,s.walkInId,s.dateOfBirth,s.previousSchool,f?.parent,f?.fatherName,f?.mobile,f?.mobile2,...(f?.alternateMobiles||[])].join(' ').toLowerCase().includes(query.trim().toLowerCase())
