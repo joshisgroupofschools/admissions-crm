@@ -68,6 +68,21 @@
  .dashboard-command details.dashboard-filters>summary small{font-size:9px}
  .enquiry-more-filters>summary span{font-size:8px}
 }
+.dashboard-followups{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;overflow:hidden}
+.dashboard-followups-heading{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 4px 8px}
+.dashboard-followups-heading strong{color:var(--crm-maroon);font-size:16px;line-height:1.35}
+.dashboard-followups-heading span{color:var(--crm-muted);font-size:12px;line-height:1.4}
+.dashboard-command .dashboard-followups>button{min-height:42px;border-left:1px solid var(--crm-grid);border-top:1px solid var(--crm-grid);padding:8px 10px;font-size:12px}
+.dashboard-command .dashboard-followups>button:first-of-type{border-left:0}
+.dashboard-command .dashboard-followup-label{display:flex;align-items:center;gap:6px}
+@media(max-width:760px){
+ .dashboard-followups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-followups-heading{align-items:flex-start;flex-direction:column;gap:2px}
+ .dashboard-followups-heading strong{font-size:15px}
+ .dashboard-followups-heading span{font-size:11px}
+ .dashboard-command .dashboard-followups>button:nth-of-type(odd){border-left:0}
+ .dashboard-command .dashboard-followups>button{min-height:40px}
+}
 
 /* Enquiry records use readable cards so no important column is squeezed off-screen. */
 .enquiry-record-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
