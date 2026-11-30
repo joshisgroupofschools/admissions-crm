@@ -1,0 +1,348 @@
+function doGet() {
+  return apiResponse_({ok:true,service:'Admissions CRM API',requestId:newId_()});
+}
+
+// Kept in the API file so it is visible in the Apps Script editor function menu.
+function initializeBackend() {
+  return initializeBackendDatabase_();
+}
+
+function doPost(event) {
+  const requestId = newId_();
+  let body;
+  try {
+    body = JSON.parse(event && event.postData && event.postData.contents || '{}');
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw apiError_('INVALID_REQUEST','Request body must be a JSON object.');
+    const result = dispatchApi_(body, requestId);
+    return apiResponse_({ok:true,requestId,result});
+  } catch (error) {
+    return apiResponse_({ok:false,requestId, error:{code:error.code||'INTERNAL_ERROR',message:error.message||'Unexpected server error.',details:error.details||undefined}});
+  }
+}
+
+function dispatchApi_(body, requestId) {
+  const action = cleanText_(body.action);
+  if (action === 'health') return {service:'Admissions CRM API',version:1};
+  if (action === 'login') {
+    const session = login_(body);
+    if (body.includeBootstrap !== true) return session;
+    ensureCurrentSchema_();
+    return Object.assign({}, session, {bootstrap:bootstrapRecords_()});
+  }
+  if (action === 'logout') return logout_(body.token);
+  const user = validateSession_(body.token);
+  ensureCurrentSchema_();
+  switch (action) {
+    case 'records.bootstrap': return bootstrapRecords_();
+    case 'records.list': return listRecords_(body);
+    case 'records.get': return getRecord_(body);
+    case 'records.createBatch': return idempotentWrite_(body,user,requestId);
+    case 'records.create':
+    case 'records.update':
+    case 'records.delete':
+      return idempotentWrite_(body, user, requestId);
+    default: throw apiError_('UNKNOWN_ACTION','Unsupported API action.');
+  }
+}
+
+function bootstrapRecords_() {
+  const started=Date.now();
+  ensureEuroKidsShiftClasses_();
+  const tables = {};
+  const names = Array.from(API_ENTITIES);
+  const spreadsheetId=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  if(!spreadsheetId)throw apiError_('NOT_INITIALIZED','Backend database has not been initialized.');
+  const ranges=names.map(name=>`'${name}'!A:AZ`);
+  const query=ranges.map(range=>'ranges='+encodeURIComponent(range)).join('&');
+  let valuesByTable,readMode='sheets-batch';
+  try{
+    const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchGet?${query}&majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE`;
+    const response=UrlFetchApp.fetch(url,{method:'get',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},muteHttpExceptions:true});
+    if(response.getResponseCode()<200||response.getResponseCode()>=300)throw new Error('Batch read unavailable.');
+    const payload=JSON.parse(response.getContentText());
+    if(!Array.isArray(payload.valueRanges)||payload.valueRanges.length!==names.length)throw new Error('Batch read returned an incomplete response.');
+    valuesByTable=payload.valueRanges.map(range=>range.values||[]);
+  }catch(error){
+    // Keep the app working if the Sheets API is temporarily unavailable.
+    readMode='spreadsheet-fallback';
+    const ss=spreadsheet_();
+    valuesByTable=names.map(name=>{
+      const sheet=ss.getSheetByName(name);
+      if(!sheet)throw apiError_('MISSING_TABLE','Database table is missing: '+name);
+      return sheet.getDataRange().getValues();
+    });
+  }
+  names.forEach((tableName,index) => {
+    tables[tableName]=recordsFromTableValues_(tableName,valuesByTable[index]);
+  });
+  return {tables,_meta:{readMode,durationMs:Date.now()-started}};
+}
+
+function recordsFromTableValues_(tableName,values) {
+  values=Array.isArray(values)?values:[];
+  const header=(values[0]||[]).slice(0,TABLES[tableName].length).map(value=>String(value||''));
+  if(JSON.stringify(header)!==JSON.stringify(TABLES[tableName]))throw apiError_('HEADER_MISMATCH','Database columns need repair in '+tableName+'.');
+  return values.slice(1).filter(row=>row.some(value=>value!==''&&value!==null&&value!==undefined)).map(row=>rowToRecord_(tableName,row));
+}
+
+function idempotentWrite_(body, user, requestId) {
+  const key = cleanText_(body.idempotencyKey);
+  if (key.length < 8 || key.length > 128) throw apiError_('IDEMPOTENCY_KEY_REQUIRED','Provide an idempotency key between 8 and 128 characters.');
+  const operation = body.action + ':' + cleanText_(body.entity);
+  const requestHash = sha256Hex_(JSON.stringify({action:body.action,entity:body.entity,id:body.id,record:body.record,records:body.records,patch:body.patch,expectedVersion:body.expectedVersion}));
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const existing = readRecord_('IdempotencyKeys',key);
+    if (existing) {
+      if (existing.record.expiresAt && new Date(existing.record.expiresAt).getTime() <= Date.now()) existing.sheet.deleteRow(existing.row);
+      else {
+      if (existing.record.requestHash !== requestHash) throw apiError_('IDEMPOTENCY_CONFLICT','This idempotency key was already used for a different request.');
+      return JSON.parse(existing.record.responseJSON);
+      }
+    }
+    const result = performWrite_(body,user,requestId,key);
+    const createdAt = nowIso_();
+    const saved = {id:key,operation,requestHash,responseJSON:JSON.stringify(result),actorUserId:user.id,createdAt,expiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString()};
+    tableSheet_('IdempotencyKeys').appendRow(recordToRow_('IdempotencyKeys',saved));
+    return result;
+  } finally { lock.releaseLock(); }
+}
+
+function performWrite_(body, user, requestId, idempotencyKey) {
+  const tableName = validateApiEntity_(body.entity);
+  if (!API_MUTABLE_ENTITIES.has(tableName)) throw apiError_('READ_ONLY_ENTITY','School configuration records can only be changed through the private setup process.');
+  if (body.action === 'records.createBatch') {
+    if (!Array.isArray(body.records)||!body.records.length||body.records.length>25) throw apiError_('INVALID_BATCH','A create batch must contain between 1 and 25 records.');
+    // Validate every row before the first append. Without this preflight, a bad
+    // last row could leave earlier rows committed while the request reports failure.
+    const prepared=prepareBatch_(tableName,body.records);
+    return {items:prepared.map((record,index)=>createRecord_(tableName,record,user,requestId,idempotencyKey+'-'+index).item)};
+  }
+  if (body.action === 'records.create') return createRecord_(tableName,body.record,user,requestId,idempotencyKey);
+  if (body.action === 'records.update') return updateRecord_(tableName,body.id,body.patch,body.expectedVersion,user,requestId,idempotencyKey);
+  return deleteRecord_(tableName,body.id,body.expectedVersion,user,requestId,idempotencyKey);
+}
+
+function prepareBatch_(tableName, records) {
+  const ids=new Set(), uniqueKeys=new Set();
+  return records.map(input=>{
+    if(!input||typeof input!=='object'||Array.isArray(input))throw apiError_('INVALID_RECORD','Every batch record must be an object.');
+    const record=cleanRecordFields_(tableName,input,false);
+    if(tableName==='Admissions'&&record.academicYearId&&!record.academicYear){
+      const year=readRecord_('AcademicYears',record.academicYearId);
+      if(!year)throw apiError_('INVALID_REFERENCE','academicYearId does not refer to a configured year.');
+      record.academicYear=year.record.label;
+    }
+    (REQUIRED_FIELDS[tableName]||[]).forEach(field=>{if(record[field]===undefined||record[field]==='')throw apiError_('VALIDATION_ERROR','Required field is missing: '+field);});
+    record.id=cleanText_(record.id)||newId_();
+    if(!/^[A-Za-z0-9_-]{8,160}$/.test(record.id))throw apiError_('INVALID_ID','Record ID contains unsupported characters.');
+    if(ids.has(record.id))throw apiError_('DUPLICATE_ID','A record ID appears more than once in this batch.');
+    ids.add(record.id);
+    validateReferences_(tableName,record);
+    assertUniqueRecord_(tableName,record,'');
+    const uniqueKey=uniqueBatchKey_(tableName,record);
+    if(uniqueKey&&uniqueKeys.has(uniqueKey))throw apiError_('DUPLICATE_RECORD','The batch contains duplicate records.');
+    if(uniqueKey)uniqueKeys.add(uniqueKey);
+    return record;
+  });
+}
+
+function uniqueBatchKey_(tableName,record) {
+  if(tableName==='Admissions')return `Admissions|${record.studentId}|${record.academicYearId}`;
+  if(tableName==='CapacityPlan')return `CapacityPlan|${record.classId}|${record.academicYearId}`;
+  if(tableName==='WalkInLinks')return `WalkInLinks|${record.walkInId}|${record.studentId}`;
+  if(tableName==='SchoolSettings')return `SchoolSettings|${record.schoolId}|${record.settingKey}`;
+  return '';
+}
+
+function validateApiEntity_(entity) {
+  const tableName = cleanText_(entity);
+  if (!API_ENTITIES.has(tableName)) throw apiError_('INVALID_ENTITY','This record type is not available through the records API.');
+  return tableName;
+}
+
+function listRecords_(body) {
+  const tableName = validateApiEntity_(body.entity);
+  const sheet = tableSheet_(tableName);
+  if (sheet.getLastRow() < 2) return {items:[],count:0};
+  const limit = Math.min(500,Math.max(1,Number(body.limit)||100));
+  const offset = Math.max(0,Number(body.offset)||0);
+  const headers = TABLES[tableName];
+  const rows = sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues();
+  const filters = body.filters && typeof body.filters === 'object' ? body.filters : {};
+  let items = rows.map(row=>rowToRecord_(tableName,row)).filter(record=>Object.entries(filters).every(([key,value])=>headers.includes(key)&&String(record[key])===String(value)));
+  const count = items.length;
+  items = items.slice(offset,offset+limit);
+  return {items,count,limit,offset};
+}
+
+function getRecord_(body) {
+  const tableName = validateApiEntity_(body.entity);
+  const found = readRecord_(tableName,cleanText_(body.id));
+  if (!found) throw apiError_('NOT_FOUND','Record was not found.');
+  return {item:found.record};
+}
+
+const REQUIRED_FIELDS = {
+  Families:['schoolId','mobile'], Students:['schoolId','name','grade','stage'], WalkIns:['schoolId','parentMobile','status'],
+  WalkInChildren:['walkInId','name','grade'], WalkInLinks:['walkInId','studentId'], FollowUps:['studentId','date','remarks','nextFollowUp'],
+  Admissions:['schoolId','studentId','academicYearId'], Retention:['schoolId','name','grade','academicYearId','status'],
+  RetentionHistory:['schoolId','eventType','eventDate'],
+  PromotionHistory:['schoolId','academicYearId','promotedAt'],
+  CapacityPlan:['schoolId','academicYearId','groupId','classId'],
+};
+const IMMUTABLE_FIELDS = new Set(['id','createdAt','createdBy','updatedAt','updatedBy','version','lastLoginAt','passwordHash','passwordSalt','passwordIterations','role']);
+
+function createRecord_(tableName, input, user, requestId, idempotencyKey) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw apiError_('INVALID_RECORD','Record must be an object.');
+  const record = cleanRecordFields_(tableName,input,false);
+  const requestedId = cleanText_(record.id);
+  if (requestedId && !/^[A-Za-z0-9_-]{8,160}$/.test(requestedId)) throw apiError_('INVALID_ID','Record ID contains unsupported characters.');
+  if (requestedId) {
+    const existing=readRecord_(tableName,requestedId);
+    if (existing) {
+      const same=Object.keys(record).filter(field=>field!=='id').every(field=>JSON.stringify(existing.record[field])===JSON.stringify(record[field]));
+      if (same) return {item:existing.record};
+      throw apiError_('DUPLICATE_ID','A different record with this ID already exists.');
+    }
+  }
+  if (tableName === 'Admissions' && record.academicYearId && !record.academicYear) record.academicYear = readRecord_('AcademicYears',record.academicYearId).record.label;
+  (REQUIRED_FIELDS[tableName]||[]).forEach(field=>{if(record[field]===undefined||record[field]==='')throw apiError_('VALIDATION_ERROR','Required field is missing: '+field);});
+  const now = nowIso_();
+  record.id = requestedId || newId_();
+  if (!requestedId && readRecord_(tableName,record.id)) throw apiError_('DUPLICATE_ID','A record with this ID already exists.');
+  record.createdAt = now;
+  record.updatedAt = now;
+  record.createdBy = user.id;
+  record.updatedBy = user.id;
+  record.version = 1;
+  validateReferences_(tableName,record);
+  assertUniqueRecord_(tableName,record,'');
+  const sheet = tableSheet_(tableName);
+  sheet.appendRow(recordToRow_(tableName,record));
+  appendAudit_(user.id,'create',tableName,record.id,requestId,idempotencyKey,null,record);
+  return {item:record};
+}
+
+function updateRecord_(tableName, id, patch, expectedVersion, user, requestId, idempotencyKey) {
+  id = cleanText_(id);
+  if (!id) throw apiError_('ID_REQUIRED','Record ID is required.');
+  const found = readRecord_(tableName,id);
+  if (!found) throw apiError_('NOT_FOUND','Record was not found.');
+  if (expectedVersion === undefined || expectedVersion === null || Number(expectedVersion) !== Number(found.record.version)) throw apiError_('VERSION_CONFLICT','Record changed since it was read. Refresh and retry.',{currentVersion:found.record.version});
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw apiError_('INVALID_PATCH','Update patch must be an object.');
+  const cleanPatch = cleanRecordFields_(tableName,patch,true);
+  const next = Object.assign({},found.record,cleanPatch,{updatedAt:nowIso_(),updatedBy:user.id,version:Number(found.record.version)+1});
+  validateRecord_(tableName,next);
+  validateReferences_(tableName,next);
+  assertUniqueRecord_(tableName,next,id);
+  found.sheet.getRange(found.row,1,1,TABLES[tableName].length).setValues([recordToRow_(tableName,next)]);
+  appendAudit_(user.id,'update',tableName,id,requestId,idempotencyKey,found.record,next);
+  return {item:next};
+}
+
+function deleteRecord_(tableName, id, expectedVersion, user, requestId, idempotencyKey) {
+  id = cleanText_(id);
+  const found = readRecord_(tableName,id);
+  if (!found) throw apiError_('NOT_FOUND','Record was not found.');
+  if (expectedVersion === undefined || Number(expectedVersion) !== Number(found.record.version)) throw apiError_('VERSION_CONFLICT','Record changed since it was read. Refresh and retry.',{currentVersion:found.record.version});
+  if (tableName==='AuditLog') throw apiError_('DELETE_RESTRICTED','Audit history cannot be deleted through this API.');
+  const dependants = {
+    Families:[['Students','familyId'],['WalkIns','familyId'],['Admissions','familyId'],['FollowUps','familyId'],['WalkInLinks','familyId']],
+    Students:[['Admissions','studentId'],['FollowUps','studentId'],['Retention','studentId'],['RetentionHistory','studentId'],['PromotionHistory','studentId'],['WalkInLinks','studentId']],
+    WalkIns:[['WalkInChildren','walkInId'],['WalkInLinks','walkInId'],['FollowUps','walkInId']],
+    Retention:[['RetentionHistory','retentionId']],
+  }[tableName]||[];
+  if (dependants.some(([childTable,field])=>findByField_(childTable,field,id).length)) throw apiError_('DELETE_RESTRICTED','Record is referenced by other records and cannot be deleted.');
+  appendAudit_(user.id,'delete',tableName,id,requestId,idempotencyKey,found.record,null);
+  found.sheet.deleteRow(found.row);
+  return {id,deleted:true};
+}
+
+function cleanRecordFields_(tableName, input, partial) {
+  const headers = TABLES[tableName];
+  const cleaned = {};
+  Object.keys(input).forEach(field=>{
+    if (!headers.includes(field)) throw apiError_('INVALID_FIELD','Field is not allowed for '+tableName+': '+field);
+    if (IMMUTABLE_FIELDS.has(field) && !(field==='id'&&!partial)) throw apiError_('IMMUTABLE_FIELD','Field cannot be written by the client: '+field);
+    const value = input[field];
+    if (value !== null && typeof value === 'object' && !JSON_FIELDS.has(field)) throw apiError_('INVALID_FIELD_VALUE','Nested values are not allowed for field: '+field);
+    cleaned[field] = value;
+  });
+  if (!partial) validateRecord_(tableName,cleaned);
+  return cleaned;
+}
+
+function validateRecord_(tableName,record) {
+  if (record.name !== undefined && cleanText_(record.name).length > 160) throw apiError_('VALIDATION_ERROR','Name must be 160 characters or fewer.');
+  if (record.mobile !== undefined && cleanText_(record.mobile).length > 30) throw apiError_('VALIDATION_ERROR','Mobile number is too long.');
+  if (record.parentMobile !== undefined && cleanText_(record.parentMobile).length > 30) throw apiError_('VALIDATION_ERROR','Mobile number is too long.');
+  if (record.gender && !['Male','Female'].includes(record.gender)) throw apiError_('VALIDATION_ERROR','Gender must be Male or Female.');
+  if (tableName === 'Students' && record.stage && !['New Lead','Not Contacted','Contacted - Seems Positive','Contacted - Seems Negative','Contacted - Undecided','Contacted - Not Answering','Positive','Walk-in Positive','Walk-in Negative - Not Interested','Walk-in Negative - Fees Concern','Walk-in Negative - Long Distance Concern','Walk-in Negative - Other Reason','Walk-in Negative','Walk-in Pending','Walk-in Fees Concern','Walk-in Other Issue','Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done','Lost'].includes(record.stage)) throw apiError_('VALIDATION_ERROR','Unknown student stage.');
+  if (tableName === 'WalkIns' && record.status && !['unmatched','created','mapped'].includes(record.status)) throw apiError_('VALIDATION_ERROR','Unknown walk-in status.');
+  if (tableName === 'WalkIns' && record.outcome && !['Positive','Negative','Negative - Not Interested','Negative - Fees Concern','Negative - Long Distance Concern','Negative - Other Reason','Pending','Fees Concern','Other Issue'].includes(record.outcome)) throw apiError_('VALIDATION_ERROR','Unknown walk-in outcome.');
+  if (tableName === 'Retention' && record.status && !['Continuing','Could Leave','Left / TC Issued'].includes(record.status)) throw apiError_('VALIDATION_ERROR','Unknown retention status.');
+  if (tableName === 'Admissions' && record.academicYear && !/^\d{4}-\d{2}$/.test(String(record.academicYear))) throw apiError_('VALIDATION_ERROR','Academic year must use YYYY-YY format.');
+  ['priorStrength','priorLeft','joined','currentStrength','promotedOut','promotedIn','opening','expectedLeave','capacity','rooms','version','position'].forEach(field=>{
+    if (record[field] !== undefined && (!Number.isFinite(Number(record[field])) || Number(record[field]) < 0)) throw apiError_('VALIDATION_ERROR',field+' must be a non-negative number.');
+  });
+}
+
+function validateReferences_(tableName, record) {
+  const reference = (table,field,value) => { if (value && !readRecord_(table,value)) throw apiError_('INVALID_REFERENCE',field+' does not refer to an existing record.'); };
+  if (record.familyId) reference('Families','familyId',record.familyId);
+  if (record.studentId) reference('Students','studentId',record.studentId);
+  if (record.walkInId) reference('WalkIns','walkInId',record.walkInId);
+  if (record.retentionId) reference('Retention','retentionId',record.retentionId);
+  if (record.schoolId) reference('Schools','schoolId',record.schoolId);
+  if (record.academicYearId) reference('AcademicYears','academicYearId',record.academicYearId);
+  const structureRef = (field,value,expectedType) => {
+    if (!value) return null;
+    const target=readRecord_('SchoolStructure',value);
+    if (!target || target.record.entityType!==expectedType) throw apiError_('INVALID_REFERENCE',field+' must refer to a configured '+expectedType+'.');
+    if (record.schoolId && target.record.schoolId!==record.schoolId) throw apiError_('INVALID_REFERENCE',field+' belongs to another school.');
+    return target.record;
+  };
+  const cls=structureRef('classId',record.classId,'class');
+  const board=structureRef('boardId',record.boardId,'board');
+  const group=structureRef('groupId',record.groupId,'group');
+  const fromClass=structureRef('fromClassId',record.fromClassId,'class');
+  structureRef('toClassId',record.toClassId,'class');
+  if (cls) {
+    const clsGroup=readRecord_('SchoolStructure',cls.parentId);
+    if (!clsGroup || clsGroup.record.entityType!=='group') throw apiError_('INVALID_REFERENCE','classId has no valid parent group.');
+    if (group && cls.parentId!==group.id) throw apiError_('INVALID_REFERENCE','classId is not in the selected group.');
+    if (board && clsGroup.record.parentId!==board.id) throw apiError_('INVALID_REFERENCE','classId is not under the selected board.');
+  }
+  if (group && board && group.parentId!==board.id) throw apiError_('INVALID_REFERENCE','groupId is not under the selected board.');
+  if (record.fromGroupId) structureRef('fromGroupId',record.fromGroupId,'group');
+  if (record.toGroupId) structureRef('toGroupId',record.toGroupId,'group');
+  if (record.promotedClassId) structureRef('promotedClassId',record.promotedClassId,'class');
+  if (record.promotedBoardId) structureRef('promotedBoardId',record.promotedBoardId,'board');
+  if (record.promotedGroupId) structureRef('promotedGroupId',record.promotedGroupId,'group');
+}
+
+function assertUniqueRecord_(tableName, record, excludeId) {
+  if (tableName === 'SchoolSettings') {
+    const duplicate=findByField_('SchoolSettings','settingKey',record.settingKey).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
+    if (duplicate) throw apiError_('DUPLICATE_SETTING','A setting with this name already exists for this school.');
+  }
+  if (tableName === 'Admissions') {
+    const duplicates = findByField_('Admissions','studentId',record.studentId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);
+    if (duplicates.length) throw apiError_('DUPLICATE_ADMISSION','This student already has an admission for that academic year.');
+  }
+  if (tableName === 'CapacityPlan') {
+    const duplicates = findByField_('CapacityPlan','classId',record.classId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);
+    if (duplicates.length) throw apiError_('DUPLICATE_CAPACITY_PLAN','A capacity plan already exists for this class and year.');
+  }
+  if (tableName === 'WalkInLinks') {
+    const duplicates = findByField_('WalkInLinks','studentId',record.studentId).filter(row=>row.walkInId===record.walkInId&&row.id!==excludeId);
+    if (duplicates.length) throw apiError_('DUPLICATE_WALKIN_LINK','This student is already linked to the walk-in.');
+  }
+}
+
+function appendAudit_(actorUserId, action, entityType, entityId, requestId, idempotencyKey, before, after) {
+  const record = {id:newId_(),actorUserId,action,entityType,entityId,requestId,idempotencyKey,occurredAt:nowIso_(),beforeJSON:before?JSON.stringify(before):'',afterJSON:after?JSON.stringify(after):''};
+  tableSheet_('AuditLog').appendRow(recordToRow_('AuditLog',record));
+}

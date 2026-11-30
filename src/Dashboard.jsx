@@ -59,8 +59,8 @@ function ClassPerformance({data,students,openDetail}){
 }
 
 export function Dashboard({data,filtered,filters,setFilters,openDetail,setPage}){
- const [classBreakdownOpen,setClassBreakdownOpen]=useState(()=>window.innerWidth>760)
  const [drill,setDrill]=useState(null)
+ const [performanceView,setPerformanceView]=useState('groups')
  const {students,settings}=data
  const yearKey=value=>String(value||'').replace(/[–—−]/g,'-').replace(/\s/g,'')
  const currentAdmissionIds=new Set((data.admissions||[]).filter(a=>yearKey(a.academicYear)===yearKey(settings.year)).map(a=>a.studentId))
@@ -114,11 +114,10 @@ export function Dashboard({data,filtered,filters,setFilters,openDetail,setPage})
 
   <section className="dashboard-pipeline"><div className="dashboard-section-heading"><h2>The admission journey</h2><span>Follow each family from form to completion.</span></div><div className="dashboard-pipeline-stages">{formalBuckets.map((bucket,i)=><button key={bucket.title} onClick={()=>openDetail(bucket.title,bucket.records)}><span className="dashboard-pipeline-step">{i+1}</span><span className="dashboard-pipeline-stage-title">{bucket.title}</span><b>{money(bucket.records.length)}</b></button>)}</div></section>
 
-  <div className="dashboard-middle-grid"><section className="dashboard-panel"><div className="dashboard-section-heading"><h2>Admissions by group</h2><span>Places, goals and admissions for each school group.</span></div><GroupPerformance data={data} students={students} openDetail={openDetail}/></section>
+  <div className="dashboard-middle-grid"><section className="dashboard-panel dashboard-performance"><div className="dashboard-section-heading dashboard-performance-heading"><div><h2>Admissions performance</h2><span>Switch between school groups and class figures.</span></div><div className="dashboard-performance-switch" role="tablist" aria-label="Performance view"><button type="button" role="tab" aria-selected={performanceView==='groups'} className={performanceView==='groups'?'active':''} onClick={()=>setPerformanceView('groups')}>Groups</button><button type="button" role="tab" aria-selected={performanceView==='classes'} className={performanceView==='classes'?'active':''} onClick={()=>setPerformanceView('classes')}>Classes</button></div></div>{performanceView==='groups'?<GroupPerformance data={data} students={students} openDetail={openDetail}/>:<ClassPerformance data={data} students={students} openDetail={openDetail}/>}</section>
    <section className="dashboard-panel dashboard-marketing"><div className="dashboard-section-heading"><h2>How families find us</h2><span>Learn which messages and connections are reaching families.</span></div><div className="dashboard-marketing-grid"><div className="dashboard-marketing-panel"><h3>How families heard about us</h3><p>Families may choose more than one source.</p>{allSources.map(src=>{const rows=sourceRecords(src),value=rows.length;return <div className="dashboard-marketing-row" key={src}><button onClick={()=>show(`${src} enquiries`,rows)}><span>{src}</span><b>{money(value)}</b></button><Progress value={Math.round(value/maxSource*100)}/></div>})}</div>
     <div className="dashboard-marketing-panel"><h3>Contact channels</h3><p>How each enquiry first reached the school.</p>{SOURCES.map(channel=>{const rows=channelRecords(channel),value=rows.length;return <div className="dashboard-marketing-row" key={channel}><button onClick={()=>openDetail(`${channel} enquiries`,rows)}><span>{channel}</span><b>{money(value)} <small>{ratio(value,filtered.length)}%</small></b></button><Progress value={Math.round(value/maxChannel*100)}/></div>})}</div></div></section></div>
 
-  <section className="dashboard-panel dashboard-class-section"><div className="dashboard-section-heading"><div><h2>Admissions by class</h2><span>Choose a class to see its streams and matching student records.</span></div><button type="button" className="dashboard-class-toggle" aria-expanded={classBreakdownOpen} onClick={()=>setClassBreakdownOpen(value=>!value)}>{classBreakdownOpen?'Hide classes ↑':'Show class figures · 14 classes ↓'}</button></div>{classBreakdownOpen&&<ClassPerformance data={data} students={students} openDetail={openDetail}/>}</section>
   {drill&&<Drilldown data={data} {...drill} onClose={()=>setDrill(null)} onOpenRecords={(title,records)=>{setDrill(null);openDetail(title,records)}}/>}
  </div>
 }

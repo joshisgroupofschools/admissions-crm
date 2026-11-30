@@ -4,7 +4,6 @@ dist/
 coverage/
 .vite/
 .clasp.json
-apps-script-backend/
 apps-script-backend-build/
 
 # Local environment and credentials

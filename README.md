@@ -1,30 +1,26 @@
 # Joshi's Vidyaniketan Admissions CRM
 
-A local admissions CRM for enquiry, walk-in, follow-up, retention and capacity workflows. It uses React, Vite and browser localStorage. The app does not connect to a server or Google Sheets yet.
+Shared CRM for enquiries, families, walk-ins, follow-ups, admissions and capacity planning.
 
-## Run
+## How the live app stores data
 
-1. Run `npm install` once.
-2. Run `npm run dev` and open the local URL Vite prints.
-3. Run `npm run build` to verify the production bundle.
-4. Run `npm test` to check promotion and admissions calculations.
+The GitHub Pages frontend sends record-level requests to the Google Apps Script API. The API validates the shared staff code/session and reads or updates the private Google Sheets database. The browser's old localStorage data is left intact as a rollback copy; it is not the live shared database.
 
-## Data and capacity
+## Simple project commands
 
-- Staff-created enquiries, walk-ins, admissions, follow-ups and retention records are saved in this browser.
-- The supplied 2025-26 through 2027-28 capacity figures are the initial source of truth in `src/capacityData.js`.
-- Capacity values are edited by class. Retained strength, admissions needed, admissions yet to get and totals update from their source values.
-- Confirming or editing an admission updates its matching class count. Dashboard capacity and group targets read the same figures.
-- New walk-ins create linked leads immediately. Two same-class, same-board duplicate leads can be merged from All Enquiries.
-- The app starts without invented student records. Reserved `ENQ-DEMO-*`, `FAM-DEMO-*` and `WI-DEMO-*` sample records are removed during migration; other saved records are preserved.
+- `npm run dev` opens a local development copy.
+- `npm test` checks the existing admissions and capacity rules.
+- `npm run deploy` builds and publishes the frontend to GitHub Pages.
 
-## Main files
+The Apps Script source is in `apps-script-backend/`. Backend changes are published separately from the frontend using the configured `clasp` project and Apps Script web app deployment. Never place spreadsheet credentials or access tokens in frontend files.
 
-- `src/App.jsx` — shared state, saving and lead workflows.
-- `src/Dashboard.jsx` — connected summary and detail cards.
-- `src/Capacity.jsx` and `src/capacityData.js` — board/class drill-down and supplied source figures.
-- `src/Records.jsx` — enquiry, walk-in, follow-up and settings screens.
-- `src/Retention.jsx` — retention records, import and promotion preview.
-- `src/services/dataService.js` and `src/adapters/mockAdapter.js` — local data access and migration.
+## Main app areas
 
-Use **Settings → Reset local data** only when you want to clear saved records and restore the supplied capacity table.
+- `src/App.jsx`: shared app state, sign-in, record editing and saves.
+- `src/Dashboard.jsx`: enquiry, walk-in, admissions and follow-up overview.
+- `src/Capacity.jsx` and `src/capacityData.js`: capacity planning and school/group/class calculations.
+- `src/GuidedForms.jsx`: enquiry and walk-in forms.
+- `src/Records.jsx` and `src/RecordTablePopup.jsx`: enquiry, walk-in, follow-up and record views.
+- `src/services/backendApi.js`: browser-to-Apps-Script requests.
+- `src/services/backendStorage.js`: record mapping and safe record-level synchronization.
+- `src/adapters/mockAdapter.js`: preserved localStorage backup and migration source.
