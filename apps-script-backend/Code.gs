@@ -49,13 +49,80 @@ function bootstrapRecords_() {
   ensureEuroKidsShiftClasses_();
   const tables = {};
   const names = Array.from(API_ENTITIES);
+  const cache=CacheService.getScriptCache();
+  const properties=PropertiesService.getScriptProperties().getProperties();
+  const revisions=Object.fromEntries(names.map(name=>[name,Number(properties[bootstrapRevisionKey_(name)]||0)]));
+  const keys=names.map(name=>bootstrapCacheKey_(name,revisions[name]));
+  const cached=cache.getAll(keys);
   const ss=spreadsheet_();
   names.forEach(tableName => {
+    const key=bootstrapCacheKey_(tableName,revisions[tableName]),raw=cached[key];
+    if(raw){
+      try{tables[tableName]=JSON.parse(raw);return}catch(_){cache.remove(key)}
+    }
     const sheet=ss.getSheetByName(tableName);
     if(!sheet)throw apiError_('MISSING_TABLE','Database table is missing: '+tableName);
     tables[tableName]=recordsFromTableValues_(tableName,sheet.getDataRange().getValues());
+    cacheBootstrapTable_(tableName,tables[tableName],key);
   });
   return {tables};
+}
+
+function bootstrapRevisionKey_(tableName){return 'BOOTSTRAP_REVISION_'+tableName;}
+function bootstrapCacheKey_(tableName,revision){
+  if(revision===undefined)revision=Number(PropertiesService.getScriptProperties().getProperty(bootstrapRevisionKey_(tableName))||0);
+  return 'crm_bootstrap_v1_'+tableName+'_'+revision;
+}
+
+function clearBootstrapCache_(){
+  const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties();
+  const names=Array.from(API_ENTITIES),keys=[];
+  names.forEach(name=>{
+    const revision=Number(props.getProperty(bootstrapRevisionKey_(name))||0);
+    keys.push(bootstrapCacheKey_(name,revision));
+    props.setProperty(bootstrapRevisionKey_(name),String(revision+1));
+  });
+  cache.removeAll(keys);
+}
+
+function invalidateBootstrapTable_(tableName){
+  const props=PropertiesService.getScriptProperties();
+  const revision=Number(props.getProperty(bootstrapRevisionKey_(tableName))||0);
+  props.setProperty(bootstrapRevisionKey_(tableName),String(revision+1));
+  CacheService.getScriptCache().remove(bootstrapCacheKey_(tableName,revision));
+}
+
+function cacheBootstrapTable_(tableName,records,key){
+  const cache=CacheService.getScriptCache();key=key||bootstrapCacheKey_(tableName);
+  try{
+    const value=JSON.stringify(records);
+    // Apps Script limits a single cache entry to 100 KB. Leave headroom for
+    // its internal encoding and simply reload oversized tables from Sheets.
+    if(Utilities.newBlob(value,'application/json').getBytes().length>90000){cache.remove(key);return}
+    cache.put(key,value,21600);
+  }catch(_){cache.remove(key)}
+}
+
+function updateBootstrapCacheAfterWrite_(tableName,body,result){
+  const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties();
+  const revision=Number(props.getProperty(bootstrapRevisionKey_(tableName))||0),key=bootstrapCacheKey_(tableName,revision),raw=cache.get(key);
+  let records=null;
+  try{
+    if(raw){
+      records=JSON.parse(raw);
+      if(body.action==='records.delete')records=records.filter(record=>record.id!==String(body.id));
+      else{
+        const changed=result&&Array.isArray(result.items)?result.items:[result&&result.item].filter(Boolean);
+        changed.forEach(record=>{
+          const index=records.findIndex(item=>item.id===record.id);
+          if(index<0)records.push(record);else records[index]=record;
+        });
+      }
+    }
+  }catch(_){records=null}
+  props.setProperty(bootstrapRevisionKey_(tableName),String(revision+1));
+  if(records)cacheBootstrapTable_(tableName,records,bootstrapCacheKey_(tableName,revision+1));
+  cache.remove(key);
 }
 
 function recordsFromTableValues_(tableName,values) {
@@ -81,7 +148,16 @@ function idempotentWrite_(body, user, requestId) {
       return JSON.parse(existing.record.responseJSON);
       }
     }
-    const result = performWrite_(body,user,requestId,key);
+    let result;
+    try{
+      result = performWrite_(body,user,requestId,key);
+      updateBootstrapCacheAfterWrite_(validateApiEntity_(body.entity),body,result);
+    }catch(error){
+      // A Sheets service error can happen after a row was written. Discard the
+      // cached copy so the next bootstrap always reconciles from the sheet.
+      try{invalidateBootstrapTable_(validateApiEntity_(body.entity))}catch(_){}
+      throw error;
+    }
     const createdAt = nowIso_();
     const saved = {id:key,operation,requestHash,responseJSON:JSON.stringify(result),actorUserId:user.id,createdAt,expiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString()};
     tableSheet_('IdempotencyKeys').appendRow(recordToRow_('IdempotencyKeys',saved));

@@ -1,7 +1,6 @@
 function runBackendTests() {
   const ss = spreadsheet_();
   ensureTables_(ss);
-  findByField_('Families','parentName','Synthetic Test Parent').forEach(row=>removeTestRecord_('Families',row.id));
   const school = findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
   const schoolYear = findByField_('AcademicYears','label','2027-28').find(row=>row.schoolId===school.id);
   const board = findByField_('SchoolStructure','code','board:ssc')[0];

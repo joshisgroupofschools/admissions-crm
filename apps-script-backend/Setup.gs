@@ -10,6 +10,7 @@ function initializeBackendDatabase_() {
   }
   ensureTables_(ss);
   const setup = seedSchoolConfiguration_(ss);
+  clearBootstrapCache_();
   return {ok: true, spreadsheetId: ss.getId(), spreadsheetUrl: ss.getUrl(), ...setup};
 }
 
@@ -196,6 +197,8 @@ function ensureEuroKidsShiftClasses_() {
       planSheet.appendRow(recordToRow_('CapacityPlan',row));
     });
     props.setProperty(key,'done');
+    invalidateBootstrapTable_('SchoolStructure');
+    invalidateBootstrapTable_('CapacityPlan');
   }finally{lock.releaseLock();}
 }
 
