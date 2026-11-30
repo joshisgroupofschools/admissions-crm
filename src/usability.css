@@ -1,0 +1,135 @@
+/* Keep navigation visible in the existing warm school theme. */
+.sidebar {
+  display: flex !important;
+  z-index: 20;
+  background: #fffaf2;
+  border-color: #e8d9c0;
+  box-shadow: 3px 0 16px rgba(92, 57, 30, .035);
+}
+
+.main-area { margin-left: 248px !important; }
+
+.topbar {
+  display: flex !important;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-width: 0;
+  background: rgba(255, 250, 242, .97);
+  border-color: #e8d9c0;
+  backdrop-filter: blur(8px);
+}
+
+.mobile-menu { display: none; }
+.brand-mark { background: #fff0dc; color: #a84d2c; }
+.brand strong, .topbar-page-name { color: #493a2b; }
+.brand span, .nav-label { color: #8a7762; }
+.school-year { color: #7b6855; }
+.nav-item { color: #6f6254; }
+.nav-item:hover, .nav-item.active { background: #f7ead8; color: #8d3b28; }
+.nav-item.active { box-shadow: inset 3px 0 #a84d2c; }
+.nav-help {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding: 12px;
+  border: 1px solid #eadbc8;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #493a2b;
+}
+.nav-help strong { font-size: 12px; }
+.nav-help span { color: #827363; font-size: 11px; line-height: 1.4; }
+.nav-help button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 3px 0 0;
+  background: transparent;
+  color: #8d3b28;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+.topbar-page-name { font-size: 13px; font-weight: 700; }
+.topbar .saved { color: #6d795e; font-size: 11px; }
+.topbar .button.primary { background: #a84d2c; color: #fff; }
+.topbar .button.primary:hover { background: #8d3b28; }
+
+/* Raise tiny dashboard and capacity support text to a readable size. */
+.stat-card .stat-sub,
+.class-plan-grid span,
+.board-plan-grid > span,
+.board-year-group span,
+.class-card-year-sections span,
+.year-support-grid > span,
+.board-support-grid > span,
+.capacity-metrics span,
+.capacity-room,
+.capacity-edit label,
+.seat-indicator span,
+.promotion-kind { font-size: 11px; }
+
+.class-plan-grid b,
+.board-plan-grid b,
+.class-card-year-sections strong,
+.year-support-grid b,
+.board-support-grid strong { font-size: 11px; }
+
+@media (max-width: 1200px) and (min-width: 761px) {
+  .main-area { margin-left: 220px !important; }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    display: flex !important;
+    width: min(280px, 86vw);
+    transform: translateX(-105%);
+    transition: transform .18s ease;
+    box-shadow: none;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 0 0 0 100vw rgba(51, 34, 24, .35);
+  }
+  .mobile-menu {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid #eadbc8;
+    border-radius: 8px;
+    background: #fffdfa;
+    color: #8d3b28;
+  }
+  .main-area { margin-left: 0 !important; }
+  .topbar {
+    height: 56px;
+    gap: 7px;
+    padding: 0 10px;
+  }
+  .topbar-page-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .top-actions { flex: 0 0 auto; gap: 5px; }
+  .topbar .button { min-height: 34px; padding: 7px 8px; font-size: 10px; }
+  .mobile-nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    border: 0;
+    background: rgba(51, 34, 24, .35);
+  }
+  .stat-card .stat-sub { font-size: 11px; }
+  .class-plan-grid span,
+  .board-plan-grid > span,
+  .board-year-group span,
+  .class-card-year-sections span { font-size: 11px; }
+}
