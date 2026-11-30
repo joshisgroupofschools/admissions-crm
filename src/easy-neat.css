@@ -453,15 +453,13 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
 .nav-help span{color:var(--crm-muted);font-size:11px;line-height:1.4}
 .nav-help button{display:flex;align-items:center;gap:5px;width:max-content;margin-top:2px;padding:0;border:0;background:none;color:var(--crm-maroon-button);font:700 11px 'Nunito Sans','DM Sans',sans-serif;cursor:pointer}
 .nav-item[aria-current="page"]{box-shadow:inset 3px 0 var(--crm-maroon-button)}
-.followup-call-link{display:inline-flex;align-items:center;gap:7px;color:var(--crm-ink);text-decoration:none;white-space:nowrap}
-.followup-call-link span{padding:4px 9px;border:1px solid var(--crm-border);border-radius:7px;background:var(--crm-paper-warm);color:var(--crm-maroon-button);font-size:11px;font-weight:750}
-.followup-call-link:hover span{background:#f4dfcc}
-.followup-result{display:grid;gap:4px;min-width:0}
-.followup-result>span{color:var(--crm-muted);font-size:10px;line-height:1.25}
-.followup-result select{width:100%;min-width:0;min-height:35px;padding:5px 7px;border:1px solid var(--crm-border);border-radius:7px;background:var(--crm-paper);color:var(--crm-ink);font:600 11px 'Nunito Sans','DM Sans',sans-serif}
-.followups-register tbody td[data-label="Stage / Call result"]{min-width:0}
-@media(max-width:1050px){.followup-result{grid-template-columns:minmax(70px,30%) 1fr;align-items:center;gap:7px}.followup-result select{font-size:12px}}
-@media(max-width:650px){.followup-result{grid-template-columns:1fr;gap:4px}}
+.followups-register th:nth-child(1){width:26%}.followups-register th:nth-child(2){width:18%}.followups-register th:nth-child(3){width:15%}.followups-register th:nth-child(4){width:18%}.followups-register th:nth-child(5){width:13%}.followups-register th:nth-child(6){width:10%}
+.followup-phone{color:var(--crm-maroon-button);text-decoration:none;border-bottom:1px dotted var(--crm-maroon-button);white-space:nowrap}
+.followup-phone:hover{color:var(--crm-maroon);border-bottom-style:solid}
+.followups-register td[data-label="Family / Student"] small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.followup-person{display:grid;gap:3px;margin-bottom:8px;padding:10px 12px;border:1px solid var(--crm-border);border-radius:8px;background:var(--crm-paper-warm)}
+.followup-person strong{color:var(--crm-maroon);font-size:14px}
+.followup-person span,.followup-person small{color:var(--crm-muted);font-size:12px;line-height:1.4}
 @media(max-width:900px){.main-area{margin-left:0!important}.sidebar{width:260px!important}}
 @media(max-width:760px){
  .sidebar{display:flex!important;transform:translateX(-105%);transition:transform .2s ease;box-shadow:none}
