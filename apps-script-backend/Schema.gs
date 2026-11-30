@@ -41,10 +41,19 @@ function sha256Hex_(value) {
   return Array.from(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(value),Utilities.Charset.UTF_8),byte=>(byte&255).toString(16).padStart(2,'0')).join('');
 }
 
+var SPREADSHEET_CACHE_ID_ = '';
+var SPREADSHEET_CACHE_INSTANCE_ = null;
+var SPREADSHEET_SHEET_CACHE_ = {};
+
 function spreadsheet_() {
   const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   if (!id) throw apiError_('NOT_INITIALIZED', 'Backend database has not been initialized.');
-  return SpreadsheetApp.openById(id);
+  if (!SPREADSHEET_CACHE_INSTANCE_ || SPREADSHEET_CACHE_ID_ !== id) {
+    SPREADSHEET_CACHE_ID_ = id;
+    SPREADSHEET_CACHE_INSTANCE_ = SpreadsheetApp.openById(id);
+    SPREADSHEET_SHEET_CACHE_ = {};
+  }
+  return SPREADSHEET_CACHE_INSTANCE_;
 }
 
 function apiError_(code, message, details) {
@@ -56,8 +65,9 @@ function apiError_(code, message, details) {
 
 function tableSheet_(tableName) {
   if (!Object.prototype.hasOwnProperty.call(TABLES, tableName)) throw apiError_('INVALID_TABLE', 'Unknown record type.');
-  const sheet = spreadsheet_().getSheetByName(tableName);
+  const sheet = SPREADSHEET_SHEET_CACHE_[tableName] || spreadsheet_().getSheetByName(tableName);
   if (!sheet) throw apiError_('MISSING_TABLE', 'Database table is missing: ' + tableName);
+  SPREADSHEET_SHEET_CACHE_[tableName] = sheet;
   return sheet;
 }
 
