@@ -39,7 +39,7 @@ export default function App(){
  const [data,setData]=useState(getInitial),[page,setPage]=useState('Dashboard'),[search,setSearch]=useState(''),[stage,setStageFilter]=useState(''),[source,setSourceFilter]=useState(''),[filters,setFilters]=useState({from:'',to:'',board:'',grade:'',group:''}),[notice,setNotice]=useState(''),[detail,setDetail]=useState(null),[edit,setEdit]=useState(null),[walk,setWalk]=useState(null),[draft,setDraft]=useState({}),[form,setForm]=useState(emptyEnquiryForm),[enquiryErrors,setEnquiryErrors]=useState({}),[enquirySaving,setEnquirySaving]=useState(false),[walkDraft,setWalkDraft]=useState({}),[match,setMatch]=useState({}),[stageDraft,setStageDraft]=useState(null)
  const [followModal,setFollowModal]=useState(null),[followDraft,setFollowDraft]=useState({remarks:'',nextFollowUp:''}),[saveStatus,setSaveStatus]=useState('saved')
  const [mobileNav,setMobileNav]=useState(false),[authToken,setAuthToken]=useState(()=>sessionStorage.getItem('admissions-crm-session')||''),[backendReady,setBackendReady]=useState(false),[authBusy,setAuthBusy]=useState(false),[authError,setAuthError]=useState(null),[migrationProgress,setMigrationProgress]=useState(null)
- const loginBootstrapRef=useRef(null),saveAttemptRef=useRef(0)
+ const loginBootstrapRef=useRef(null),saveAttemptRef=useRef(0),skipInitialSaveRef=useRef(false)
  async function connectBackend(token){
   setAuthBusy(true);setAuthError(null)
   try{
@@ -50,7 +50,7 @@ export default function App(){
     const local=dataService.load()
     loaded=await migrateLocalState(token,local,loaded.config,setMigrationProgress)
    }
-   dataService.activateBackend(token,loaded);setData(loaded.data);setBackendReady(true);setMigrationProgress(null)
+   dataService.activateBackend(token,loaded);setData(loaded.data);skipInitialSaveRef.current=true;setBackendReady(true);setMigrationProgress(null)
   }catch(error){
    dataService.clearBackend();sessionStorage.removeItem('admissions-crm-session');setAuthToken('');setBackendReady(false);setAuthError(error);setMigrationProgress(null)
   }finally{setAuthBusy(false)}
@@ -62,7 +62,7 @@ export default function App(){
  }
  async function signOut(){try{if(authToken)await backendApi.logout(authToken)}catch{}dataService.clearBackend();sessionStorage.removeItem('admissions-crm-session');setAuthToken('');setBackendReady(false);setAuthError(null)}
  useEffect(()=>{if(authToken&&!backendReady)connectBackend(authToken)},[authToken,backendReady]);
- useEffect(()=>{if(!backendReady)return;let live=true;const attempt=++saveAttemptRef.current;setSaveStatus('saving');dataService.save(data).then(()=>{if(live&&attempt===saveAttemptRef.current)setSaveStatus('saved')}).catch(error=>{if(live&&attempt===saveAttemptRef.current){setSaveStatus('error');setNotice(error.message||'Could not save to the shared database. Refresh and try again.')}});return()=>{live=false}},[data,backendReady]);
+ useEffect(()=>{if(!backendReady)return;if(skipInitialSaveRef.current){skipInitialSaveRef.current=false;setSaveStatus('saved');return}let live=true;const attempt=++saveAttemptRef.current;setSaveStatus('saving');dataService.save(data).then(()=>{if(live&&attempt===saveAttemptRef.current)setSaveStatus('saved')}).catch(error=>{if(live&&attempt===saveAttemptRef.current){setSaveStatus('error');setNotice(error.message||'Could not save to the shared database. Refresh and try again.')}});return()=>{live=false}},[data,backendReady]);
  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),5000);return()=>clearTimeout(t)},[notice]);
  const enquiryDirty=JSON.stringify(form)!==JSON.stringify(emptyEnquiryForm())
  const followCallLost=Boolean(followModal&&WALKIN_LOST_STAGES.includes(followDraft.to))

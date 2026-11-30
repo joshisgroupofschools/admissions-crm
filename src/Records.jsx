@@ -18,7 +18,7 @@ export function Enquiries({students,data,search,setSearch,stage,setStage,source,
  const pageCount=Math.max(1,Math.ceil(rows.length/pageSize)),shownRows=rows.slice(page*pageSize,(page+1)*pageSize)
  const changeFilter=fn=>{setPage(0);fn()}
  const clearFilters=()=>{setPage(0);setSearch('');setStage('');setSource('');setFilters({grade:'',board:'',heard:'',from:'',to:'',sort:'latest'})}
- return <><div className="page-header"><div><div className="eyebrow">ADMISSIONS CRM</div><h1>All enquiries</h1><p>Follow each family from their first enquiry through to admission. A direct walk-in is automatically recorded as an enquiry.</p></div><div className="header-actions"><button className="button primary" onClick={()=>document.dispatchEvent(new Event('open-enquiry'))}>+ New Enquiry</button></div></div>
+ return <><div className="page-header"><div><div className="eyebrow">ADMISSIONS CRM</div><h1>All enquiries</h1><p>Follow each family from their first enquiry through to admission. A direct walk-in is automatically recorded as an enquiry.</p></div></div>
  <div className="enquiries-filter-panel">
   <label className="enquiry-search">Find a family<input value={search} onChange={e=>changeFilter(()=>setSearch(e.target.value))} placeholder="Search name, phone, school or note"/></label>
   <label className="quick-stage-filter">Stage<select value={stage} onChange={e=>changeFilter(()=>setStage(e.target.value))}><option value="">All stages</option>{[...ADMISSION_STAGES,'New Lead',...CONTACT_STAGES,'Positive',...WALK_IN_STAGES,...LEGACY_WALK_IN_STAGES,'Lost'].map(value=><option key={value}>{value}</option>)}</select></label>
