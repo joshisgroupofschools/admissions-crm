@@ -46,36 +46,16 @@ function dispatchApi_(body, requestId) {
 }
 
 function bootstrapRecords_() {
-  const started=Date.now();
   ensureEuroKidsShiftClasses_();
   const tables = {};
   const names = Array.from(API_ENTITIES);
-  const spreadsheetId=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
-  if(!spreadsheetId)throw apiError_('NOT_INITIALIZED','Backend database has not been initialized.');
-  const ranges=names.map(name=>`'${name}'!A:AZ`);
-  const query=ranges.map(range=>'ranges='+encodeURIComponent(range)).join('&');
-  let valuesByTable,readMode='sheets-batch';
-  try{
-    const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchGet?${query}&majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE`;
-    const response=UrlFetchApp.fetch(url,{method:'get',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},muteHttpExceptions:true});
-    if(response.getResponseCode()<200||response.getResponseCode()>=300)throw new Error('Batch read unavailable.');
-    const payload=JSON.parse(response.getContentText());
-    if(!Array.isArray(payload.valueRanges)||payload.valueRanges.length!==names.length)throw new Error('Batch read returned an incomplete response.');
-    valuesByTable=payload.valueRanges.map(range=>range.values||[]);
-  }catch(error){
-    // Keep the app working if the Sheets API is temporarily unavailable.
-    readMode='spreadsheet-fallback';
-    const ss=spreadsheet_();
-    valuesByTable=names.map(name=>{
-      const sheet=ss.getSheetByName(name);
-      if(!sheet)throw apiError_('MISSING_TABLE','Database table is missing: '+name);
-      return sheet.getDataRange().getValues();
-    });
-  }
-  names.forEach((tableName,index) => {
-    tables[tableName]=recordsFromTableValues_(tableName,valuesByTable[index]);
+  const ss=spreadsheet_();
+  names.forEach(tableName => {
+    const sheet=ss.getSheetByName(tableName);
+    if(!sheet)throw apiError_('MISSING_TABLE','Database table is missing: '+tableName);
+    tables[tableName]=recordsFromTableValues_(tableName,sheet.getDataRange().getValues());
   });
-  return {tables,_meta:{readMode,durationMs:Date.now()-started}};
+  return {tables};
 }
 
 function recordsFromTableValues_(tableName,values) {
