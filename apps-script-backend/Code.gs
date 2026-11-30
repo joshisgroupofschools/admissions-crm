@@ -166,7 +166,11 @@ function getRecord_(body) {
 
 const REQUIRED_FIELDS = {
   Families:['schoolId','mobile'], Students:['schoolId','name','grade','stage'], WalkIns:['schoolId','parentMobile','status'],
-  WalkInChildren:['walkInId','name','grade'], WalkInLinks:['walkInId','studentId'], FollowUps:['studentId','date','remarks','nextFollowUp'],
+  // A final "All Done" admission update is recorded in FollowUps without a
+  // future date. The CRM requires a next date for every open stage, but not
+  // for terminal stages; validate that rule in the workflow, not as a table
+  // invariant.
+  WalkInChildren:['walkInId','name','grade'], WalkInLinks:['walkInId','studentId'], FollowUps:['studentId','date','remarks'],
   Admissions:['schoolId','studentId','academicYearId'], Retention:['schoolId','name','grade','academicYearId','status'],
   RetentionHistory:['schoolId','eventType','eventDate'],
   PromotionHistory:['schoolId','academicYearId','promotedAt'],

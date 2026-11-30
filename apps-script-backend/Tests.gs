@@ -92,6 +92,9 @@ function runBackendTests() {
     const follow=createRecord_('FollowUps',{studentId:student.item.id,familyId,walkInId:walk.item.id,date:'2026-11-10',remarks:'Synthetic follow-up',previousRemarks:'',nextFollowUp:'2026-11-20',crmDataJSON:{completedAt:nowIso_()}},staff,newId_(),'');
     cleanup.followUpIds.push(follow.item.id);
     check('follow-up record preserves remark and next date',follow.item.remarks==='Synthetic follow-up'&&follow.item.nextFollowUp==='2026-11-20');
+    const finalFollow=createRecord_('FollowUps',{studentId:student.item.id,familyId,walkInId:walk.item.id,date:'2026-11-11',remarks:'Synthetic admission completed',previousRemarks:'',nextFollowUp:'',crmDataJSON:{completedAt:nowIso_()}},staff,newId_(),'');
+    cleanup.followUpIds.push(finalFollow.item.id);
+    check('terminal All Done follow-up can be recorded without a next date',finalFollow.item.nextFollowUp==='');
 
     const admission=createRecord_('Admissions',{schoolId:school.id,studentId:student.item.id,familyId:familyId,academicYearId:schoolYear.id,academicYear:schoolYear.label,confirmedAt:nowIso_()},staff,newId_(),'');
     cleanup.admissionIds.push(admission.item.id);
