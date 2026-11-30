@@ -421,3 +421,42 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
  .dashboard-command .dashboard-welcome-copy p{font-size:12px}
  .dashboard-command .dashboard-welcome>.dashboard-add-button{grid-column:1/-1;width:100%;margin-top:3px}
 }
+
+/* Everyday navigation: keep the school palette, expose every main task, and
+   make a new enquiry available from any page without covering the workspace. */
+.sidebar{display:flex!important;z-index:30}
+.main-area{margin-left:230px!important}
+.topbar{display:flex!important;position:sticky;top:0;z-index:20;height:56px;justify-content:space-between;gap:12px;padding:0 22px!important;background:var(--crm-paper)!important}
+.topbar-page-name{min-width:0;flex:1;color:var(--crm-maroon);font-size:14px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{gap:10px}
+.topbar-add-enquiry{min-height:36px;padding:0 13px;font-size:12px}
+.saved{display:flex!important;white-space:nowrap;font-size:11px}
+.saved.save-failed{color:var(--crm-red)}
+.saved.save-failed i{background:var(--crm-red)!important}
+.nav-help{display:grid;gap:5px;margin-top:auto;padding:12px;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper-warm)}
+.nav-help strong{color:var(--crm-maroon);font-size:13px}
+.nav-help span{color:var(--crm-muted);font-size:11px;line-height:1.4}
+.nav-help button{display:flex;align-items:center;gap:5px;width:max-content;margin-top:2px;padding:0;border:0;background:none;color:var(--crm-maroon-button);font:700 11px 'Nunito Sans','DM Sans',sans-serif;cursor:pointer}
+.nav-item[aria-current="page"]{box-shadow:inset 3px 0 var(--crm-maroon-button)}
+@media(max-width:900px){.main-area{margin-left:0!important}.sidebar{width:260px!important}}
+@media(max-width:760px){
+ .sidebar{display:flex!important;transform:translateX(-105%);transition:transform .2s ease;box-shadow:none}
+ .sidebar.open{transform:translateX(0);box-shadow:0 0 0 100vw #493d375c}
+ .main-area{margin-left:0!important}
+ .topbar{height:54px;padding:0 10px!important;gap:8px}
+ .mobile-menu{display:grid;width:36px;height:36px;flex:0 0 36px;place-items:center;border:1px solid var(--crm-border);border-radius:9px;background:var(--crm-paper-warm);color:var(--crm-maroon-button)}
+ .topbar-page-name{font-size:13px}
+ .top-actions{gap:6px}
+ .saved{font-size:10px}
+ .topbar-add-enquiry{min-height:34px;padding:0 9px;font-size:11px}
+ .topbar .button.small{min-height:34px;padding:0 8px;font-size:10px}
+}
+@media(max-width:430px){
+ .topbar{padding:0 7px!important;gap:5px}
+ .topbar-page-name{font-size:12px}
+ .top-actions{gap:4px}
+ .saved{font-size:9px;gap:4px}
+ .saved i{width:5px;height:5px}
+ .topbar-add-enquiry{padding:0 7px;font-size:10px}
+ .topbar .button.small{padding:0 6px;font-size:9px}
+}
