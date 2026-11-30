@@ -453,6 +453,9 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
 .nav-help span{color:var(--crm-muted);font-size:11px;line-height:1.4}
 .nav-help button{display:flex;align-items:center;gap:5px;width:max-content;margin-top:2px;padding:0;border:0;background:none;color:var(--crm-maroon-button);font:700 11px 'Nunito Sans','DM Sans',sans-serif;cursor:pointer}
 .nav-item[aria-current="page"]{box-shadow:inset 3px 0 var(--crm-maroon-button)}
+.followup-call-link{display:inline-flex;align-items:center;gap:7px;color:var(--crm-ink);text-decoration:none;white-space:nowrap}
+.followup-call-link span{padding:4px 9px;border:1px solid var(--crm-border);border-radius:7px;background:var(--crm-paper-warm);color:var(--crm-maroon-button);font-size:11px;font-weight:750}
+.followup-call-link:hover span{background:#f4dfcc}
 @media(max-width:900px){.main-area{margin-left:0!important}.sidebar{width:260px!important}}
 @media(max-width:760px){
  .sidebar{display:flex!important;transform:translateX(-105%);transition:transform .2s ease;box-shadow:none}
