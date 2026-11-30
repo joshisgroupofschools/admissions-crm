@@ -69,25 +69,30 @@
  .enquiry-more-filters>summary span{font-size:8px}
 }
 
-/* A compact register for enquiries: readable on desktop and stackable on small screens. */
-.enquiry-records-table-wrap{width:100%;margin-top:10px;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper);overflow:hidden}
-.enquiry-records-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;color:var(--crm-ink);font-size:12px}
-.enquiry-records-table th,.enquiry-records-table td{padding:8px 7px;border-right:1px solid var(--crm-grid);border-bottom:1px solid var(--crm-grid);vertical-align:middle;text-align:left;overflow-wrap:anywhere}
-.enquiry-records-table th{position:sticky;top:0;z-index:1;background:#edf1e6;color:var(--crm-maroon);font-size:10px;font-weight:800;line-height:1.3}
-.enquiry-records-table th:nth-child(1){width:4%;white-space:nowrap}.enquiry-records-table th:nth-child(2){width:8%}.enquiry-records-table th:nth-child(3){width:14%}.enquiry-records-table th:nth-child(4){width:7%}.enquiry-records-table th:nth-child(5){width:6%}.enquiry-records-table th:nth-child(6){width:8%}.enquiry-records-table th:nth-child(7){width:7%}.enquiry-records-table th:nth-child(8){width:9%}.enquiry-records-table th:nth-child(9){width:17%}.enquiry-records-table th:nth-child(10){width:8%}.enquiry-records-table th:nth-child(11){width:7%}.enquiry-records-table th:nth-child(12){width:5%}
-.enquiry-records-table td{background:var(--crm-paper);line-height:1.35}.enquiry-records-table tbody tr:nth-child(even) td{background:#fffaf1}.enquiry-records-table tbody tr:hover td{background:#fff1de}.enquiry-records-table td:last-child,.enquiry-records-table th:last-child{border-right:0}.enquiry-records-table tbody tr:last-child td{border-bottom:0}.enquiry-records-table td:nth-child(8){white-space:nowrap}
-.enquiry-records-table td strong,.enquiry-records-table td small{display:block}.enquiry-records-table td small{margin-top:2px;color:var(--crm-muted);font-size:10px}.enquiry-records-table td select{width:100%;min-width:0;max-width:100%;height:31px;padding:3px 5px;border:1px solid var(--crm-border);border-radius:6px;background:var(--crm-paper);color:var(--crm-ink);font:inherit;font-size:10px}.enquiry-records-table .table-loss-note{color:var(--crm-red)}.enquiry-records-table .table-remark{color:#665e54}.merge-select{display:flex;align-items:center;gap:4px}.merge-select input{margin:0;accent-color:var(--crm-green)}.table-open-actions{display:flex;align-items:center;gap:5px}.mobile-details-toggle{display:none;border:0;background:transparent;color:var(--crm-maroon);font:700 11px inherit;text-decoration:underline;cursor:pointer}.enquiry-no-results{padding:24px;text-align:center}.enquiry-no-results strong,.enquiry-no-results span{display:block}.enquiry-no-results span{margin-top:4px;color:var(--crm-muted)}
+/* Enquiry records use readable cards so no important column is squeezed off-screen. */
+.enquiry-record-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.enquiry-record-card{min-width:0;padding:12px;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper);box-shadow:0 2px 8px #75432108;cursor:pointer}
+.enquiry-record-card:hover{border-color:#d3ae8b;box-shadow:0 4px 12px #75432110}
+.enquiry-record-card-head{display:flex;align-items:flex-start;gap:9px;padding-bottom:9px;border-bottom:1px solid var(--crm-grid)}
+.enquiry-record-card-head .merge-select{flex:none;padding-top:3px}
+.enquiry-record-person{min-width:0;flex:1}
+.enquiry-record-person strong,.enquiry-record-person small{display:block}
+.enquiry-record-person strong{color:var(--crm-maroon);font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.enquiry-record-person small{margin-top:2px;color:var(--crm-muted);font-size:11px}
+.enquiry-record-card-head .button{min-height:34px;flex:none}
+.enquiry-record-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:10px 0}
+.enquiry-record-fields>div{min-width:0}
+.enquiry-record-fields span,.enquiry-record-fields strong{display:block}
+.enquiry-record-fields span,.enquiry-record-stage label{color:var(--crm-muted);font-size:10px;font-weight:700}
+.enquiry-record-fields strong{margin-top:2px;color:var(--crm-ink);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.enquiry-record-fields .enquiry-record-remark{grid-column:1/-1;padding:7px 9px;border-radius:7px;background:var(--crm-paper-warm)}
+.enquiry-record-stage{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--crm-grid)}
+.enquiry-record-stage label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.enquiry-record-stage select{flex:1;min-width:0;height:36px;padding:0 8px;border:1px solid var(--crm-border);border-radius:7px;background:var(--crm-paper);color:var(--crm-ink);font:600 12px 'Nunito Sans','DM Sans',sans-serif}
+.enquiry-record-stage .table-loss-note{color:var(--crm-red)}
+.merge-select{display:flex;align-items:center;gap:4px}.merge-select input{margin:0;accent-color:var(--crm-green)}
+.enquiry-no-results{grid-column:1/-1;padding:24px;text-align:center}.enquiry-no-results strong,.enquiry-no-results span{display:block}.enquiry-no-results span{margin-top:4px;color:var(--crm-muted)}
 .enquiry-pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;color:var(--crm-muted);font-size:12px}.enquiry-pagination>div{display:flex;align-items:center;gap:9px}.enquiry-pagination .button{min-height:32px}
-.enquiry-records-table th{font-size:11px}.enquiry-records-table{font-size:13px}.enquiry-records-table td{overflow-wrap:break-word;word-break:normal;padding:7px 6px}.enquiry-records-table td select{font-size:11px}.enquiry-records-table td small{font-size:11px}
-.enquiry-fullscreen{position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--crm-cream);padding:16px max(16px,calc((100vw - 1280px)/2));overscroll-behavior:contain}
-.enquiry-fullscreen .enquiry-page{max-width:1280px;min-height:100%;margin:0 auto;padding:0 0 8px}
-.enquiry-fullscreen .enquiry-page-header{position:sticky;top:0;z-index:5;background:var(--crm-cream);padding:4px 0 10px}
-.enquiry-fullscreen .enquiry-actions{position:sticky;bottom:0;z-index:5;padding:10px 0;background:linear-gradient(0deg,var(--crm-cream) 75%,transparent)}
-.enquiry-fullscreen .enquiry-section{background:var(--crm-paper);border-color:var(--crm-border)}
-@media(max-width:1100px){
- .enquiry-records-table,.enquiry-records-table tbody{display:block;width:100%}.enquiry-records-table thead{display:none}.enquiry-records-table tbody{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:9px}.enquiry-records-table tbody tr{display:block;min-width:0;padding:7px 9px;border:1px solid var(--crm-border);border-radius:9px;background:var(--crm-paper);box-shadow:0 1px 2px #443d3508}.enquiry-records-table tbody tr td{display:grid;grid-template-columns:minmax(105px,36%) minmax(0,1fr);gap:8px;align-items:center;padding:5px 2px;border:0;border-bottom:1px solid var(--crm-grid);background:transparent!important;font-size:11px}.enquiry-records-table tbody tr td:before{content:attr(data-label);color:var(--crm-muted);font-size:10px;font-weight:700}.enquiry-records-table tbody tr td:last-child{border-bottom:0}.enquiry-records-table tbody tr td:nth-child(2),.enquiry-records-table tbody tr td:nth-child(6),.enquiry-records-table tbody tr td:nth-child(7),.enquiry-records-table tbody tr td:nth-child(8),.enquiry-records-table tbody tr td:nth-child(10){display:none}.enquiry-records-table tbody tr.mobile-expanded td:nth-child(2),.enquiry-records-table tbody tr.mobile-expanded td:nth-child(6),.enquiry-records-table tbody tr.mobile-expanded td:nth-child(7),.enquiry-records-table tbody tr.mobile-expanded td:nth-child(8),.enquiry-records-table tbody tr.mobile-expanded td:nth-child(10){display:grid}.enquiry-records-table tbody tr td:first-child{display:none}.enquiry-records-table tbody tr td:nth-child(3) strong{font-size:12px}.enquiry-records-table tbody tr td:nth-child(9) select{min-height:34px;font-size:11px}.table-open-actions{justify-content:flex-start}.mobile-details-toggle{display:inline-block}.enquiry-records-table tbody tr td[colspan]{display:block;padding:16px;border:0}.enquiry-records-table tbody tr td[colspan]:before{content:none}
-}
-@media(max-width:650px){.enquiry-records-table tbody{grid-template-columns:1fr}.enquiry-records-table tbody tr td{grid-template-columns:minmax(105px,34%) minmax(0,1fr)}.enquiry-pagination{align-items:flex-start;flex-direction:column}.enquiry-pagination>div{width:100%;justify-content:space-between}.enquiries-filter-panel .toolbar-count{font-size:11px}.enquiry-fullscreen{padding:8px}.enquiry-fullscreen .enquiry-page-header{padding:4px 0 8px}.enquiry-fullscreen .enquiry-section{padding:11px}.enquiry-fullscreen .enquiry-actions{padding:9px 0}}
 .followups-register-wrap{width:100%;overflow:hidden;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper)}
 .followups-register{width:100%;border-collapse:collapse;table-layout:fixed;color:var(--crm-ink);font-size:13px}
 .followups-register th,.followups-register td{padding:8px 9px;text-align:left;vertical-align:middle;border-right:1px solid var(--crm-grid);border-bottom:1px solid var(--crm-grid);overflow-wrap:anywhere}
@@ -272,6 +277,11 @@ body{color:#473c36;background:#fff8ed}
 @media(max-width:700px){.enquiry-fullscreen .enquiry-page{padding-bottom:100px}}
 .followups-register td[data-label="Action"] .button{display:block;width:100%;min-width:0;min-height:34px;padding:5px 6px;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.1}
 .saved.save-in-progress{color:#8d713b}.saved.save-in-progress i{background:#bd9348!important}
+.followup-periods{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0;padding:7px;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-paper)}
+.followup-periods button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:0 12px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--crm-ink);font:600 12px 'Nunito Sans','DM Sans',sans-serif;cursor:pointer}
+.followup-periods button:hover{background:var(--crm-paper-warm)}.followup-periods button.active{border-color:#e6d1b6;background:#fff0dc;color:var(--crm-maroon)}
+.followup-periods button b{min-width:23px;padding:2px 6px;border-radius:12px;background:var(--crm-paper-warm);color:var(--crm-maroon);text-align:center;font-size:11px}
+@media(max-width:760px){.enquiry-record-list{grid-template-columns:minmax(0,1fr)}.enquiry-record-card{padding:11px}.enquiry-record-person strong{font-size:14px}.enquiry-record-fields{gap:8px 10px}.enquiry-record-fields strong{font-size:12px}.enquiry-pagination{align-items:flex-start;flex-direction:column}.enquiry-pagination>div{width:100%;justify-content:space-between}.followup-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.followup-periods button{padding:0 8px;font-size:11px}}
 
 /* Readability pass: keep the school palette, but give the working text room to breathe. */
 body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
@@ -325,17 +335,12 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
 .dashboard-command .dashboard-marketing-row button{min-height:38px;font-size:13px}
 .dashboard-command .dashboard-marketing-row button b{font-size:14px}
 .dashboard-command .dashboard-marketing-row button small{font-size:12px}
-.dashboard-class-toggle{min-height:40px;padding:8px 12px;font-size:13px}
 .enquiries-filter-panel label,.enquiry-advanced-filters label{font-size:13px}
 .enquiries-filter-panel input,.enquiries-filter-panel select,.enquiry-advanced-filters input,.enquiry-advanced-filters select{height:42px;font-size:14px}
 .enquiry-more-filters>summary{min-height:40px;font-size:13px}
 .enquiry-more-filters>summary span{font-size:12px}
 .enquiries-filter-panel .enquiry-clear-filters{height:40px;font-size:13px}
 .enquiries-filter-panel .toolbar-count{font-size:12px}
-.enquiry-records-table th{font-size:12px;line-height:1.35}
-.enquiry-records-table td{font-size:13px;line-height:1.4;padding:9px 7px}
-.enquiry-records-table td small{font-size:12px}
-.enquiry-records-table td select{height:38px;font-size:12px}
 .followups-register{font-size:14px}
 .followups-register th{font-size:12px}
 .followups-register th,.followups-register td{padding:10px}
@@ -372,8 +377,6 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
  .dashboard-command .dashboard-pipeline-stages button{min-height:48px}
  .dashboard-command .dashboard-table thead th{font-size:11px;padding:8px 6px}
  .dashboard-command .dashboard-table tbody th,.dashboard-command .dashboard-table tbody td{font-size:12px;padding:9px 6px}
- .enquiry-records-table tbody tr td{font-size:13px}
- .enquiry-records-table tbody tr td:before{font-size:11px}
  .followups-register tbody td{font-size:13px}
  .followups-register tbody td:before{font-size:11px}
  .form-grid label,.setting-field,.enquiry-page label{font-size:13px}
