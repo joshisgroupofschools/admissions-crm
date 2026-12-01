@@ -1,9 +1,8 @@
-import {BookOpen, ClipboardCheck, GraduationCap, LayoutDashboard, ListTodo, Menu, Settings, Users} from 'lucide-react'
+import {BookOpen, GraduationCap, LayoutDashboard, ListTodo, Menu, Settings, Users} from 'lucide-react'
 
 const NAV_ITEMS=[
   ['Dashboard',LayoutDashboard],
   ['All Enquiries',Users],
-  ['Walk-ins',ClipboardCheck],
   ['Follow-ups',ListTodo],
   ['Capacity Planning',Users],
   ['How to use',BookOpen],
