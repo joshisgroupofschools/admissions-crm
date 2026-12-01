@@ -71,6 +71,14 @@ function runBackendTests() {
     } catch(error) { invalidBatchRejected=error.code==='VALIDATION_ERROR'; }
     check('invalid create batch is rejected before any row is written',invalidBatchRejected&&tableSheet_('Families').getLastRow()===familyCountBeforeBatch);
 
+    const duplicateIdBatch=[
+      {id:'SYNTH-BATCH-FIRST-'+newId_(),schoolId:school.id,parentName:'Synthetic Batch First',mobile:'0000000003'},
+      {id:familyId,schoolId:school.id,parentName:'Conflicting Existing Family',mobile:'0000000000'},
+    ];
+    let duplicateIdPreflightRejected=false;
+    try { prepareBatch_('Families',duplicateIdBatch); } catch(error) { duplicateIdPreflightRejected=error.code==='DUPLICATE_ID'; }
+    check('batch preflight rejects an existing conflicting ID before writes',duplicateIdPreflightRejected&&tableSheet_('Families').getLastRow()===familyCountBeforeBatch);
+
     const sibling=createRecord_('Students',{schoolId:school.id,familyId,name:'Synthetic Sibling',grade:'Grade 2',boardId:board.id,groupId:group.id,stage:'New Lead',source:'Test',crmDataJSON:{studentIndex:2}},staff,newId_(),'');
     cleanup.studentIds.push(sibling.item.id);
     const student=createRecord_('Students',{schoolId:school.id,familyId,name:'Synthetic Test Student',grade:'Grade 1',boardId:board.id,groupId:group.id,classId:cls.id,stage:'New Lead',source:'Test',crmDataJSON:{studentIndex:1}},staff,newId_(),'');
@@ -100,6 +108,9 @@ function runBackendTests() {
     let duplicateAdmissionRejected=false;
     try { createRecord_('Admissions',{schoolId:school.id,studentId:student.item.id,familyId:familyId,academicYearId:schoolYear.id,academicYear:schoolYear.label,confirmedAt:nowIso_()},staff,newId_(),''); } catch(error) { duplicateAdmissionRejected=error.code==='DUPLICATE_ADMISSION'; }
     check('one admission per student per academic year',duplicateAdmissionRejected);
+    let missingAdmissionYearRejected=false;
+    try { createRecord_('Admissions',{schoolId:school.id,studentId:student.item.id,familyId:familyId,academicYearId:'missing-academic-year',confirmedAt:nowIso_()},staff,newId_(),''); } catch(error) { missingAdmissionYearRejected=error.code==='INVALID_REFERENCE'; }
+    check('admission with an unknown year returns a validation error',missingAdmissionYearRejected);
 
     const retention=createRecord_('Retention',{schoolId:school.id,admissionNumber:'SYNTH-RET-1',name:'Synthetic Retention Student',grade:'Grade 1',boardId:board.id,groupId:group.id,academicYearId:schoolYear.id,status:'Could Leave'},staff,newId_(),'');
     cleanup.retentionIds.push(retention.item.id);

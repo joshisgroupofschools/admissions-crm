@@ -196,7 +196,11 @@ function prepareBatch_(tableName, records) {
     if(ids.has(record.id))throw apiError_('DUPLICATE_ID','A record ID appears more than once in this batch.');
     ids.add(record.id);
     validateReferences_(tableName,record);
-    assertUniqueRecord_(tableName,record,'');
+    const existing=readRecord_(tableName,record.id);
+    if(existing){
+      const same=Object.keys(record).filter(field=>field!=='id').every(field=>JSON.stringify(existing.record[field])===JSON.stringify(record[field]));
+      if(!same)throw apiError_('DUPLICATE_ID','A different record with this ID already exists.');
+    }else assertUniqueRecord_(tableName,record,'');
     const uniqueKey=uniqueBatchKey_(tableName,record);
     if(uniqueKey&&uniqueKeys.has(uniqueKey))throw apiError_('DUPLICATE_RECORD','The batch contains duplicate records.');
     if(uniqueKey)uniqueKeys.add(uniqueKey);
@@ -267,7 +271,11 @@ function createRecord_(tableName, input, user, requestId, idempotencyKey) {
       throw apiError_('DUPLICATE_ID','A different record with this ID already exists.');
     }
   }
-  if (tableName === 'Admissions' && record.academicYearId && !record.academicYear) record.academicYear = readRecord_('AcademicYears',record.academicYearId).record.label;
+  if (tableName === 'Admissions' && record.academicYearId && !record.academicYear) {
+    const year=readRecord_('AcademicYears',record.academicYearId);
+    if(!year)throw apiError_('INVALID_REFERENCE','academicYearId does not refer to a configured year.');
+    record.academicYear=year.record.label;
+  }
   (REQUIRED_FIELDS[tableName]||[]).forEach(field=>{if(record[field]===undefined||record[field]==='')throw apiError_('VALIDATION_ERROR','Required field is missing: '+field);});
   const now = nowIso_();
   record.id = requestedId || newId_();
