@@ -123,8 +123,7 @@ html,body,#root,.app-shell,.main-area,.content,button,input,select,textarea,tabl
 .app-shell *,.backend-gate *{font-family:'Nunito Sans','DM Sans',sans-serif!important}
 .page-header:not(.capacity-page-header) h1,.section-title h2,.modal-head h2,.settings-panel h2,.danger-panel h2,.dashboard-modal>header h2,.dashboard-command .dashboard-welcome-copy h1{font-family:'Nunito Sans','DM Sans',sans-serif;letter-spacing:-.25px}
 .capacity-page-header h1{font-family:'Nunito Sans','DM Sans',sans-serif!important;font-weight:750!important;letter-spacing:-.3px}
-.dashboard-command .dashboard-metric>strong{font-family:'Nunito Sans','DM Sans',sans-serif;font-weight:800}
-.capacity-matrix,.capacity-calculation,.records-excel-table,.dashboard-table{font-family:'Nunito Sans','DM Sans',sans-serif}
+.dashboard-command .dashboard-metric>strong{font-family:'Nunito Sans','DM Sans',sans-serif;font-weight:800}.capacity-matrix,.capacity-calculation,.dashboard-table{font-family:'Nunito Sans','DM Sans',sans-serif}
 .record-card,.walkin-card,.follow-card,.settings-panel,.panel{border-color:#e9dccb;border-radius:10px;background:#fffdfa;box-shadow:0 2px 7px #60432b0a}
 .button.primary{background:#96563d;border-color:#96563d;box-shadow:none}.button.primary:hover{background:#78413c;border-color:#78413c}
 .button.secondary,.close-button{color:#78413c;background:#fff8ed;border-color:#e9dccb}
@@ -176,8 +175,7 @@ body{color:#473c36;background:#fff8ed}
 .dashboard-command .dashboard-pipeline-total{border-color:#eadcc9;background:#fff3df;color:#62554c}
 .dashboard-command .dashboard-pipeline-total b,.dashboard-command .dashboard-pipeline-stages button b{color:#674541}
 .dashboard-command .dashboard-pipeline-step{border-color:#e9d8c5;background:#fff0dd;color:#875743}
-.dashboard-command .dashboard-pipeline-stages button{border-color:#e8ddcf;background:#fffdf8;color:#62554c}
-.dashboard-command .dashboard-table thead th,.capacity-matrix thead th,.records-excel-table thead th{background:#f3e8d9!important;color:#674541!important;border-color:#e8d8c6!important}
+.dashboard-command .dashboard-pipeline-stages button{border-color:#e8ddcf;background:#fffdf8;color:#62554c}.dashboard-command .dashboard-table thead th,.capacity-matrix thead th{background:#f3e8d9!important;color:#674541!important;border-color:#e8d8c6!important}
 .dashboard-command .dashboard-table tbody th{color:#674541}
 .dashboard-command .dashboard-table .dashboard-total{background:#e6f0e3}
 .dashboard-command .dashboard-table .dashboard-total th,.dashboard-command .dashboard-table .dashboard-total td{color:#356e4e}
@@ -189,7 +187,6 @@ body{color:#473c36;background:#fff8ed}
 .form-section-title>span{background:#f8e6d4;color:#995743}
 .modal-head,.dashboard-modal>header{background:#fff1df;border-color:#ead9c6}
 .modal-backdrop,.dashboard-modal-backdrop{background:#493d375c}
-.records-excel-table tbody tr:nth-child(even){background:#fffaf1}.records-excel-table tbody tr:hover{background:#fff1de}
 .capacity-board-tabs button.active{background:#b76549;border-color:#b76549}
 .capacity-calculation-row.year-strength,.capacity-calculation-row.class-strength{background:#e6f0e3;color:#315e42;box-shadow:inset 4px 0 #6c9270}
 .capacity-calculation-row.year-strength strong,.capacity-calculation-row.class-strength strong,.capacity-calculation-row.class-live-strength strong{color:#356e4e}
@@ -282,12 +279,9 @@ body{color:#473c36;background:#fff8ed}
 .dashboard-command .dashboard-pipeline{padding:10px;margin-bottom:9px}
 .dashboard-command .dashboard-pipeline-stages{margin-top:4px;gap:5px}
 .dashboard-command .dashboard-pipeline-stages button{min-height:38px}
-.dashboard-command .dashboard-panel{padding:10px}
-.dashboard-command,.page-header,.form-body,.settings-panel,.records-table-scroll{font-size:14px}
+.dashboard-command .dashboard-panel{padding:10px}.dashboard-command,.page-header,.form-body,.settings-panel{font-size:14px}
 .setting-field,.form-grid label,.enquiries-filter-panel label{font-size:12px}
 .form-grid input,.form-grid select,.form-grid textarea,.setting-field input,.setting-field select,.setting-field textarea{font-size:14px}
-.records-excel-table{font-size:12px}
-.records-excel-table th,.records-excel-table td{padding:8px 9px}
 @media(max-width:900px){.main-area{margin-left:0!important}.sidebar{width:250px!important}.content{padding:18px 15px 32px!important}}
 @media(max-width:760px){.topbar{justify-content:space-between;padding:0 12px!important}.content{padding:14px 11px 30px!important}.dashboard-command .dashboard-section-heading>span{display:none}}
 
