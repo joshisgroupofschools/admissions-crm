@@ -1,11 +1,9 @@
 import {CalendarCheck} from 'lucide-react'
 import {useEffect,useState} from 'react'
-import {fmtDate,initials,classLabel} from './helpers'
+import {fmtDate,classLabel} from './helpers'
 import {ADMISSION_STAGES,CONTACT_STAGES,HEARD_SOURCES,SOURCES,WALK_IN_STAGES,LEGACY_WALK_IN_STAGES,localDateISO,isAdmissionStage} from './data'
 
 export const stageOptions=student=>{const current=student.stage||'New Lead';if(ADMISSION_STAGES.includes(current)){const index=ADMISSION_STAGES.indexOf(current);return[current,...(ADMISSION_STAGES[index+1]?[ADMISSION_STAGES[index+1]]:[])]}if(current==='All Done'||current==='Lost')return[current];if(current==='New Lead')return[current,...CONTACT_STAGES];if(CONTACT_STAGES.includes(current))return[...new Set([current,...CONTACT_STAGES,...(current==='Contacted - Seems Positive'?WALK_IN_STAGES:[])])];if(current==='Positive')return[current,...WALK_IN_STAGES,'Admission Form Taken'];if(current.startsWith('Walk-in'))return[...new Set([current,...WALK_IN_STAGES,...(current==='Walk-in Positive'?['Admission Form Taken']:[])])];return[current,...CONTACT_STAGES]}
-
-export function StudentRow({s,family,open,compact=false}){return <div className="student-row"><div className="avatar">{initials(s.name)}</div><div className="student-main"><div className="student-name">{s.name}<span className={`badge ${['Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done'].includes(s.stage)?'green':s.stage==='Lost'||s.stage==='Walk-in Negative'?'red':s.stage.startsWith('Walk-in')?'blue':'gray'}`}>{s.stage}</span></div><div className="student-meta">{s.grade}  •  {s.board}  •  {family?.parent||'Family'}</div></div><div className="row-right"><span className="student-date">{s.followUp?`Next follow-up ${fmtDate(s.followUp)}`:s.stage==='All Done'?'All steps complete':'No follow-up scheduled'}</span><button type="button" className="button small secondary" onClick={()=>open?.(s)}>{compact?'Edit':'View'}</button></div></div>}
 
 export function Enquiries({students,data,search,setSearch,stage,setStage,source,setSource,preset,open,follow,onStage,onMerge}){
  const [picked,setPicked]=useState([]),[filters,setFilters]=useState({grade:'',board:'',heard:'',from:'',to:'',sort:'latest'}),[page,setPage]=useState(0),[pageSize,setPageSize]=useState(()=>window.innerWidth<760?8:12),[recordIds,setRecordIds]=useState(null),[viewTitle,setViewTitle]=useState('All enquiries'),toggle=id=>setPicked(ids=>ids.includes(id)?ids.filter(x=>x!==id):ids.length<2?[...ids,id]:[ids[1],id])
