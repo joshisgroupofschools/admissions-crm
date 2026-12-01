@@ -109,3 +109,6 @@
   .board-year-group span,
   .class-card-year-sections span { font-size: 11px; }
 }
+.walkin-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 14px;color:var(--crm-muted,#766b60);font-size:13px}
+.walkin-actions .button{flex:0 0 auto}
+@media(max-width:600px){.walkin-actions{align-items:stretch;flex-direction:column}.walkin-actions .button{width:100%}}
