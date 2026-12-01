@@ -35,7 +35,7 @@ async function request(payload){
 }
 
 export const backendApi={
-  login:code=>request({action:'login',code:String(code||''),includeBootstrap:true}),
+  login:code=>request({action:'login',code:String(code||'')}),
   logout:token=>request({action:'logout',token}),
   bootstrap:token=>request({action:'records.bootstrap',token}),
   list:(token,entity,options={})=>request({action:'records.list',token,entity,...options}),

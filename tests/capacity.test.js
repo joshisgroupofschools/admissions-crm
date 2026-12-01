@@ -7,6 +7,7 @@ import {mockAdapter} from '../src/adapters/mockAdapter.js'
 import {normalizeMobile} from '../src/mobile.js'
 import {mergedStudentStage} from '../src/merge.js'
 import {capacityByGroup} from '../src/calculations/capacity.js'
+import {fmtDate} from '../src/date.js'
 
 const fresh=()=>({...makeInitialData(),capacityPlan:makeCapacityData()})
 
@@ -67,6 +68,12 @@ test('promotion rules keep in-school classes internal and only final classes exi
 
 test('mobile number normalization removes formatting for duplicate comparisons',()=>{
   assert.equal(normalizeMobile(' +91 (98765) 432-10 '),'919876543210')
+})
+
+test('date formatting accepts date-only and timestamp values without rendering Invalid Date',()=>{
+  assert.match(fmtDate('2026-12-01'),/1 Dec 2026/)
+  assert.match(fmtDate('2026-12-01T08:30:00.000Z'),/1 Dec 2026/)
+  assert.equal(fmtDate('not-a-date'),'—')
 })
 
 test('merging duplicate leads keeps the furthest valid stage and flags conflicting walk-in outcomes pending',()=>{
