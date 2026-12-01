@@ -71,8 +71,13 @@ test('mobile number normalization removes formatting for duplicate comparisons',
 
 test('merging duplicate leads keeps the furthest valid stage and flags conflicting walk-in outcomes pending',()=>{
   assert.equal(mergedStudentStage('New Lead','Positive'),'Positive')
+  assert.equal(mergedStudentStage('New Lead','Contacted - Undecided'),'Contacted - Undecided')
+  assert.equal(mergedStudentStage('Contacted - Not Answering','Contacted - Seems Positive'),'Contacted - Seems Positive')
+  assert.equal(mergedStudentStage('Contacted - Seems Negative','Contacted - Not Answering'),'Contacted - Seems Negative')
   assert.equal(mergedStudentStage('Lost','Walk-in Positive'),'Walk-in Positive')
   assert.equal(mergedStudentStage('Walk-in Positive','Walk-in Negative'),'Walk-in Pending')
+  assert.equal(mergedStudentStage('Walk-in Positive','Walk-in Negative - Fees Concern'),'Walk-in Pending')
+  assert.equal(mergedStudentStage('Walk-in Fees Concern','Contacted - Seems Positive'),'Walk-in Fees Concern')
   assert.equal(mergedStudentStage('Admission Form Taken','All Done'),'All Done')
   assert.equal(mergedStudentStage('Lost','Lost'),'Lost')
 })
