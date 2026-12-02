@@ -12,21 +12,25 @@ const NAV_ITEMS=[
 export function AppShell({page,setPage,year,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onSignOut,children,overlays}){
   return <div className="app-shell journal-shell">
     <header className="journal-masthead">
-      <a className="journal-brand" href="#dashboard" onClick={event=>{event.preventDefault();setPage('Dashboard')}} aria-label="Vidyaniketan School admissions dashboard">
-        <span className="journal-brand-mark"><GraduationCap size={23}/></span>
-        <span className="journal-brand-copy"><strong>Vidyaniketan</strong><small>SCHOOL · ADMISSIONS OFFICE</small></span>
-      </a>
-      <div className="journal-year"><span>ACADEMIC YEAR</span><strong>{year}</strong></div>
-      <button type="button" className="journal-mobile-toggle" aria-label={mobileNav?'Close navigation':'Open navigation'} aria-expanded={mobileNav} onClick={()=>setMobileNav(value=>!value)}><Menu size={19}/></button>
+      <div className="journal-topline">
+        <div className="journal-identity">
+          <a className="journal-brand" href="#dashboard" onClick={event=>{event.preventDefault();setPage('Dashboard')}} aria-label="Vidyaniketan School admissions dashboard">
+            <span className="journal-brand-mark"><GraduationCap size={23}/></span>
+            <span className="journal-brand-copy"><strong>Vidyaniketan</strong><small>SCHOOL · ADMISSIONS OFFICE</small></span>
+          </a>
+          <div className="journal-year"><span>ACADEMIC YEAR</span><strong>{year}</strong></div>
+        </div>
+        <button type="button" className="journal-mobile-toggle" aria-label={mobileNav?'Close navigation':'Open navigation'} aria-expanded={mobileNav} onClick={()=>setMobileNav(value=>!value)}><Menu size={19}/></button>
+        <div className="journal-actions">
+          <span className={`journal-save-state ${saveStatus==='error'?'is-error':''} ${saveStatus==='saving'?'is-saving':''}`} role="status" aria-live="polite"><i/>{saveStatus==='saving'?'Saving…':saveStatus==='error'?'Not saved':'Saved'}</span>
+          {page!=='New Enquiry'&&<button type="button" className="journal-add-button" onClick={onAddEnquiry}><span aria-hidden="true">+</span> New enquiry</button>}
+          <button type="button" className="journal-signout" onClick={onSignOut}>Sign out</button>
+        </div>
+      </div>
       <nav className={`journal-nav ${mobileNav?'is-open':''}`} aria-label="Main navigation">
-        {NAV_ITEMS.map(([name,Icon],index)=><button className={`journal-nav-item ${page===name?'is-active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setMobileNav(false)}}><Icon size={16}/><span>{name}</span><small>{String(index+1).padStart(2,'0')}</small></button>)}
+        {NAV_ITEMS.map(([name,Icon])=><button className={`journal-nav-item ${page===name?'is-active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setMobileNav(false)}}><Icon size={16}/><span>{name}</span></button>)}
       </nav>
       {mobileNav&&<button type="button" className="journal-nav-scrim" aria-label="Close navigation" onClick={()=>setMobileNav(false)}/>}
-      <div className="journal-actions">
-        <span className={`journal-save-state ${saveStatus==='error'?'is-error':''} ${saveStatus==='saving'?'is-saving':''}`} role="status" aria-live="polite"><i/>{saveStatus==='saving'?'Saving…':saveStatus==='error'?'Not saved':'Saved'}</span>
-        {page!=='New Enquiry'&&<button type="button" className="journal-add-button" onClick={onAddEnquiry}><span aria-hidden="true">+</span> New enquiry</button>}
-        <button type="button" className="journal-signout" onClick={onSignOut}>Sign out</button>
-      </div>
     </header>
     <main className="main-area journal-main">{children}</main>
     {overlays}
