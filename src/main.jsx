@@ -8,4 +8,5 @@ import './design-system.css'
 import './enquiry-form.css'
 import './easy-neat.css'
 import './crm-theme.css'
+import './admissions-journal.css'
 createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>)

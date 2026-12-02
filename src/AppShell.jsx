@@ -1,35 +1,34 @@
-import {BookOpen, GraduationCap, LayoutDashboard, ListTodo, Menu, Settings, Users} from 'lucide-react'
+import {BookOpen,GraduationCap,LayoutDashboard,ListTodo,Menu,Settings,Users,School} from 'lucide-react'
 
 const NAV_ITEMS=[
   ['Dashboard',LayoutDashboard],
   ['All Enquiries',Users],
   ['Follow-ups',ListTodo],
-  ['Capacity Planning',Users],
+  ['Capacity Planning',School],
   ['How to use',BookOpen],
   ['Settings',Settings],
 ]
 
 export function AppShell({page,setPage,year,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onSignOut,children,overlays}){
-  return <div className="app-shell">
-    <aside className={`sidebar ${mobileNav?'open':''}`} aria-label="Main navigation">
-      <div className="brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>Vidyaniketan School</strong><span>ADMISSIONS</span></div></div>
-      <div className="school-year">Academic year {year}</div>
-      <div className="nav-label">MENU</div>
-      <nav>{NAV_ITEMS.map(([name,Icon])=><button className={`nav-item ${page===name?'active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setMobileNav(false)}}><Icon size={18}/><span>{name}</span></button>)}</nav>
-    </aside>
-    {mobileNav&&<button type="button" className="mobile-nav-scrim" aria-label="Close navigation menu" onClick={()=>setMobileNav(false)}/>}
-    <main className="main-area">
-      <header className="topbar">
-        <button type="button" className="mobile-menu" aria-label="Open menu" aria-expanded={mobileNav} onClick={()=>setMobileNav(value=>!value)}><Menu size={19}/></button>
-        <div className="topbar-page-name">{page==='New Enquiry'?'New enquiry':page}</div>
-        <div className="top-actions">
-          <span className={`saved ${saveStatus==='error'?'save-failed':''} ${saveStatus==='saving'?'save-in-progress':''}`} role="status" aria-live="polite"><i/>{saveStatus==='saving'?'Saving…':saveStatus==='error'?'Not saved':'All changes saved'}</span>
-          {page!=='New Enquiry'&&<button type="button" className="button primary topbar-add-enquiry" onClick={onAddEnquiry}>+ Add enquiry</button>}
-          <button type="button" className="button small secondary" onClick={onSignOut}>Sign out</button>
-        </div>
-      </header>
-      {children}
-    </main>
+  return <div className="app-shell journal-shell">
+    <header className="journal-masthead">
+      <a className="journal-brand" href="#dashboard" onClick={event=>{event.preventDefault();setPage('Dashboard')}} aria-label="Vidyaniketan School admissions dashboard">
+        <span className="journal-brand-mark"><GraduationCap size={23}/></span>
+        <span className="journal-brand-copy"><strong>Vidyaniketan</strong><small>SCHOOL · ADMISSIONS OFFICE</small></span>
+      </a>
+      <div className="journal-year"><span>ACADEMIC YEAR</span><strong>{year}</strong></div>
+      <button type="button" className="journal-mobile-toggle" aria-label={mobileNav?'Close navigation':'Open navigation'} aria-expanded={mobileNav} onClick={()=>setMobileNav(value=>!value)}><Menu size={19}/></button>
+      <nav className={`journal-nav ${mobileNav?'is-open':''}`} aria-label="Main navigation">
+        {NAV_ITEMS.map(([name,Icon],index)=><button className={`journal-nav-item ${page===name?'is-active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setMobileNav(false)}}><Icon size={16}/><span>{name}</span><small>{String(index+1).padStart(2,'0')}</small></button>)}
+      </nav>
+      {mobileNav&&<button type="button" className="journal-nav-scrim" aria-label="Close navigation" onClick={()=>setMobileNav(false)}/>}
+      <div className="journal-actions">
+        <span className={`journal-save-state ${saveStatus==='error'?'is-error':''} ${saveStatus==='saving'?'is-saving':''}`} role="status" aria-live="polite"><i/>{saveStatus==='saving'?'Saving…':saveStatus==='error'?'Not saved':'Saved'}</span>
+        {page!=='New Enquiry'&&<button type="button" className="journal-add-button" onClick={onAddEnquiry}><span aria-hidden="true">+</span> New enquiry</button>}
+        <button type="button" className="journal-signout" onClick={onSignOut}>Sign out</button>
+      </div>
+    </header>
+    <main className="main-area journal-main">{children}</main>
     {overlays}
   </div>
 }
