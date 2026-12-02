@@ -21,7 +21,7 @@ const TABLES = {
 };
 
 const API_ENTITIES = new Set(['Schools','AcademicYears','SchoolStructure','SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
-const API_MUTABLE_ENTITIES = new Set(['SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
+const API_MUTABLE_ENTITIES = new Set(['AcademicYears','SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
 const JSON_FIELDS = new Set(['heardJSON','historyJSON','remarkHistoryJSON','valueJSON','beforeJSON','afterJSON','crmDataJSON']);
 const PASSWORD_ITERATIONS = 1;
 const SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;

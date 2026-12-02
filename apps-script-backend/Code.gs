@@ -112,7 +112,7 @@ function updateBootstrapCacheAfterWrite_(tableName,body,result){
       records=JSON.parse(raw);
       if(body.action==='records.delete')records=records.filter(record=>record.id!==String(body.id));
       else{
-        const changed=result&&Array.isArray(result.items)?result.items:[result&&result.item].filter(Boolean);
+        const changed=(result&&Array.isArray(result.items)?result.items:[result&&result.item].filter(Boolean)).map(record=>rowToRecord_(tableName,recordToRow_(tableName,record)));
         changed.forEach(record=>{
           const index=records.findIndex(item=>item.id===record.id);
           if(index<0)records.push(record);else records[index]=record;
@@ -168,6 +168,7 @@ function idempotentWrite_(body, user, requestId) {
 function performWrite_(body, user, requestId, idempotencyKey) {
   const tableName = validateApiEntity_(body.entity);
   if (!API_MUTABLE_ENTITIES.has(tableName)) throw apiError_('READ_ONLY_ENTITY','School configuration records can only be changed through the private setup process.');
+  if (tableName==='AcademicYears'&&body.action!=='records.create') throw apiError_('READ_ONLY_ENTITY','Academic years can only be added; existing years cannot be edited or deleted through this API.');
   if (body.action === 'records.createBatch') {
     if (!Array.isArray(body.records)||!body.records.length||body.records.length>25) throw apiError_('INVALID_BATCH','A create batch must contain between 1 and 25 records.');
     // Validate every row before the first append. Without this preflight, a bad
@@ -245,6 +246,7 @@ function getRecord_(body) {
 }
 
 const REQUIRED_FIELDS = {
+  AcademicYears:['schoolId','label'],
   Families:['schoolId','mobile'], Students:['schoolId','name','grade','stage'], WalkIns:['schoolId','parentMobile','status'],
   // A final "All Done" admission update is recorded in FollowUps without a
   // future date. The CRM requires a next date for every open stage, but not
@@ -343,6 +345,7 @@ function cleanRecordFields_(tableName, input, partial) {
 }
 
 function validateRecord_(tableName,record) {
+  if(tableName==='AcademicYears'&&record.label!==undefined&&!isValidAcademicYearLabel_(record.label))throw apiError_('VALIDATION_ERROR','Academic year must be consecutive and use YYYY-YY format.');
   if (record.name !== undefined && cleanText_(record.name).length > 160) throw apiError_('VALIDATION_ERROR','Name must be 160 characters or fewer.');
   if (record.mobile !== undefined && cleanText_(record.mobile).length > 30) throw apiError_('VALIDATION_ERROR','Mobile number is too long.');
   if (record.parentMobile !== undefined && cleanText_(record.parentMobile).length > 30) throw apiError_('VALIDATION_ERROR','Mobile number is too long.');
@@ -392,6 +395,10 @@ function validateReferences_(tableName, record) {
 }
 
 function assertUniqueRecord_(tableName, record, excludeId) {
+  if(tableName==='AcademicYears'){
+    const duplicate=findByField_('AcademicYears','label',record.label).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
+    if(duplicate)throw apiError_('DUPLICATE_ACADEMIC_YEAR','This academic year is already configured for this school.');
+  }
   if (tableName === 'SchoolSettings') {
     const duplicate=findByField_('SchoolSettings','settingKey',record.settingKey).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
     if (duplicate) throw apiError_('DUPLICATE_SETTING','A setting with this name already exists for this school.');
@@ -408,6 +415,11 @@ function assertUniqueRecord_(tableName, record, excludeId) {
     const duplicates = findByField_('WalkInLinks','studentId',record.studentId).filter(row=>row.walkInId===record.walkInId&&row.id!==excludeId);
     if (duplicates.length) throw apiError_('DUPLICATE_WALKIN_LINK','This student is already linked to the walk-in.');
   }
+}
+
+function isValidAcademicYearLabel_(value){
+  const match=String(value||'').trim().match(/^(\d{4})-(\d{2})$/);
+  return Boolean(match&&String((Number(match[1])+1)%100).padStart(2,'0')===match[2]);
 }
 
 function appendAudit_(actorUserId, action, entityType, entityId, requestId, idempotencyKey, before, after) {

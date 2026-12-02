@@ -10,6 +10,7 @@ export function normalizeSavedData(saved={}){
   const data={...defaults,...saved}
   for(const key of ['families','students','walkIns','walkInMappings','followUps','admissions','retention','retentionHistory','promotionHistory'])data[key]=Array.isArray(data[key])?data[key].filter(isRecord):[]
   data.settings={...defaults.settings,...(data.settings||{})}
+  data.academicYears=Array.isArray(data.academicYears)?data.academicYears.filter(isRecord):[]
   data.settings.heardSources=Array.isArray(data.settings.heardSources)?data.settings.heardSources.filter(value=>typeof value==='string'&&value.trim()):[...HEARD_SOURCES]
   const savedCapacity=data.capacityPlan&&typeof data.capacityPlan==='object'?data.capacityPlan:{}
   data.capacityPlan=Object.fromEntries(Object.entries(defaults.capacityPlan).map(([group,rows])=>[group,Object.fromEntries(Object.entries(rows).map(([grade,row])=>[grade,{...row,...(savedCapacity[group]?.[grade]||{})}]))]))
@@ -44,7 +45,7 @@ export function normalizeSavedData(saved={}){
     for(const student of data.students)if(student.walkInId===walk.id&&!walk.studentIds.includes(student.id))walk.studentIds.push(student.id)
     for(const id of walk.studentIds){const student=data.students.find(item=>item.id===id);if(student&&!student.walkInId)student.walkInId=walk.id}
     const outcomes=walk.studentIds.map(id=>data.students.find(item=>item.id===id)?.walkInOutcome).filter(Boolean)
-    walk.outcome=outcomes.length&&outcomes.every(value=>value==='Positive')?'Positive':outcomes.length&&outcomes.every(value=>value==='Negative')?'Negative':'Pending'
+    walk.outcome=aggregateWalkInOutcome(outcomes,walk.outcome)
   }
   for(const admission of data.admissions)if(!admission.academicYear)admission.academicYear=data.settings.year
   const seenAdmissions=new Set()
@@ -56,6 +57,16 @@ export function normalizeSavedData(saved={}){
   }
   syncCapacityAdmissions(data)
   return data
+}
+
+export function aggregateWalkInOutcome(childOutcomes,currentOutcome='Pending'){
+  const outcomes=childOutcomes.filter(Boolean)
+  if(!outcomes.length)return WALK_IN_OUTCOMES.includes(currentOutcome)?currentOutcome:'Pending'
+  if(outcomes.every(value=>value==='Positive'))return'Positive'
+  const isNegative=value=>value==='Negative'||String(value).startsWith('Negative -')||['Fees Concern','Other Issue'].includes(value)
+  if(outcomes.every(isNegative))return new Set(outcomes).size===1?outcomes[0]:'Negative'
+  if(outcomes.every(value=>value===outcomes[0]))return outcomes[0]
+  return'Pending'
 }
 
 export const mockAdapter={

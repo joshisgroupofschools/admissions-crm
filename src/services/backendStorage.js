@@ -2,8 +2,9 @@ import {backendApi,newIdempotencyKey} from './backendApi.js'
 import {makeInitialData,groupFor,normalizeBoard} from '../data.js'
 import {CAPACITY_GROUPS,normalizeCapacityRow,syncCapacityAdmissions,groupScopeTotals} from '../capacityData.js'
 import {normalizeSavedData} from '../adapters/mockAdapter.js'
+import {isValidAcademicYearLabel} from '../academicYear.js'
 
-const BUSINESS_TABLES=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
+const BUSINESS_TABLES=['AcademicYears','Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
 const cleanYear=value=>String(value||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')
 const norm=value=>String(value||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ')
 const copy=value=>structuredClone(value)
@@ -15,6 +16,7 @@ export async function loadBackendState(token,initialBootstrap=null){
   if(!school)throw new Error('The school setup is missing from the shared database.')
   const config={school,years:result.AcademicYears,structure:result.SchoolStructure,settings:result.SchoolSettings}
   const data=makeInitialData()
+  data.academicYears=(result.AcademicYears||[]).filter(row=>row.schoolId===school.id)
   const fromRows=(table)=>result[table].map(row=>{
     const source=row.crmDataJSON&&typeof row.crmDataJSON==='object'?copy(row.crmDataJSON):fallbackUiRow(table,row,config)
     source.id=row.id
@@ -179,6 +181,22 @@ export function activateBackendSession(token,loaded){
 }
 
 export function clearBackendSession(){backendContext=null;saveQueue=Promise.resolve()}
+
+export async function createAcademicYearRecord(label){
+  if(!backendContext)throw new Error('The shared database is not connected.')
+  label=String(label||'').trim()
+  if(!isValidAcademicYearLabel(label))throw new Error('Enter a consecutive academic year such as 2028-29.')
+  const {token,config,versions,records,initialRemoteIds}=backendContext
+  const existing=config.years.find(row=>row.schoolId===config.school.id&&row.label===label)
+  if(existing)return existing
+  const record={id:`AY-${newIdempotencyKey()}`,schoolId:config.school.id,label,startDate:'',endDate:'',status:'planning',isCurrent:false}
+  const result=await backendApi.create(token,'AcademicYears',record,`academic-year-${config.school.id}-${label}`)
+  const year=result.item
+  config.years=[...config.years,year]
+  const key=`AcademicYears|${year.id}`
+  versions.set(key,Number(year.version||0));records.set(key,year);initialRemoteIds.add(key)
+  return year
+}
 
 export function saveBackendState(nextData){
   if(!backendContext)return Promise.reject(new Error('The shared database is not connected.'))

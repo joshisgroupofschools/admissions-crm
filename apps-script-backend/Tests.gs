@@ -29,6 +29,7 @@ function runBackendTests() {
     check('school structure seeded from current CRM, including EuroKids shifts',structureCounts.boards===4&&structureCounts.groups===6&&structureCounts.classes===32,JSON.stringify(structureCounts));
     const editableCapacityFields=['priorStrength','priorLeft','joined','currentStrength','promotedOut','promotedIn','opening','expectedLeave','capacity','rooms'];
     check('capacity plan includes all editable CRM source fields',editableCapacityFields.every(field=>TABLES.CapacityPlan.includes(field))&&TABLES.CapacityPlan.filter(field=>editableCapacityFields.includes(field)).length===10,editableCapacityFields.join(', '));
+    check('academic-year labels must be consecutive',isValidAcademicYearLabel_('2028-29')&&!isValidAcademicYearLabel_('2028-30'));
     tableSheet_('StaffUsers').appendRow(recordToRow_('StaffUsers',staff));
     check('shared code hash accepts the configured code',verifySharedCode_(staff,'1234567890'));
     check('shared code hash rejects an incorrect code',!verifySharedCode_(staff,'0000000000'));

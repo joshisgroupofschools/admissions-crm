@@ -20,7 +20,7 @@ The Apps Script source is in `apps-script-backend/`. Backend changes are publish
 - `src/Dashboard.jsx`: enquiry, walk-in, admissions and follow-up overview.
 - `src/Capacity.jsx` and `src/capacityData.js`: capacity planning and school/group/class calculations.
 - `src/GuidedForms.jsx`: enquiry and walk-in forms.
-- `src/Records.jsx` and `src/RecordTablePopup.jsx`: enquiry, walk-in, follow-up and record views.
+- `src/Records.jsx` and `src/AppOverlays.jsx`: enquiry, walk-in, follow-up and record views.
 - `src/services/backendApi.js`: browser-to-Apps-Script requests.
 - `src/services/backendStorage.js`: record mapping and safe record-level synchronization.
 - `src/adapters/mockAdapter.js`: preserved localStorage backup and migration source.

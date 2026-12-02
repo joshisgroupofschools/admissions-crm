@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {CAPACITY_GROUPS,makeCapacityData,boardCapacity,groupCapacity,groupScopeTotals,capacityLocation,capacityRows,syncCapacityAdmissions} from '../src/capacityData.js'
 import {makeInitialData,groupFor} from '../src/data.js'
 import {promotionFor} from '../src/calculations/capacity.js'
-import {mockAdapter} from '../src/adapters/mockAdapter.js'
+import {aggregateWalkInOutcome,mockAdapter,normalizeSavedData} from '../src/adapters/mockAdapter.js'
+import {isValidAcademicYearLabel,nextAcademicYearLabel} from '../src/academicYear.js'
 import {normalizeMobile} from '../src/mobile.js'
 import {mergedStudentStage} from '../src/merge.js'
 import {capacityByGroup} from '../src/calculations/capacity.js'
@@ -74,6 +75,30 @@ test('date formatting accepts date-only and timestamp values without rendering I
   assert.match(fmtDate('2026-12-01'),/1 Dec 2026/)
   assert.match(fmtDate('2026-12-01T08:30:00.000Z'),/1 Dec 2026/)
   assert.equal(fmtDate('not-a-date'),'—')
+})
+
+test('specific walk-in outcomes survive saved-data normalization and reload',()=>{
+  for(const outcome of ['Negative - Not Interested','Negative - Fees Concern','Negative - Long Distance Concern','Negative - Other Reason']){
+    const saved={...makeInitialData(),students:[{id:'ENQ-test',name:'Test student',familyId:'FAM-test',grade:'Grade 1',board:'SSC',stage:'Lost',walkInId:'WI-test',walkInOutcome:outcome}],walkIns:[{id:'WI-test',familyId:'FAM-test',outcome:'Pending',studentIds:['ENQ-test']}]}
+    const once=normalizeSavedData(saved)
+    const twice=normalizeSavedData(once)
+    assert.equal(once.walkIns[0].outcome,outcome)
+    assert.equal(twice.walkIns[0].outcome,outcome)
+    assert.equal(once.students[0].walkInOutcome,outcome)
+  }
+})
+
+test('walk-in outcome is retained before children are linked and mixed negative reasons count as negative',()=>{
+  assert.equal(aggregateWalkInOutcome([], 'Negative - Fees Concern'),'Negative - Fees Concern')
+  assert.equal(aggregateWalkInOutcome(['Negative - Fees Concern','Negative - Long Distance Concern'],'Pending'),'Negative')
+  assert.equal(aggregateWalkInOutcome(['Positive','Negative - Fees Concern'],'Pending'),'Pending')
+})
+
+test('academic-year labels must be consecutive and the next year follows configured years',()=>{
+  assert.equal(isValidAcademicYearLabel('2028-29'),true)
+  assert.equal(isValidAcademicYearLabel('2028-30'),false)
+  assert.equal(isValidAcademicYearLabel('28-29'),false)
+  assert.equal(nextAcademicYearLabel([{label:'2025-26'},{label:'2027-28'}]),'2028-29')
 })
 
 test('merging duplicate leads keeps the furthest valid stage and flags conflicting walk-in outcomes pending',()=>{
