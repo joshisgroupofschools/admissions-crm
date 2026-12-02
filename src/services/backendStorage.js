@@ -4,7 +4,6 @@ import {CAPACITY_GROUPS,normalizeCapacityRow,syncCapacityAdmissions,groupScopeTo
 import {normalizeSavedData} from '../adapters/mockAdapter.js'
 
 const BUSINESS_TABLES=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
-const ID_FIELDS=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory']
 const cleanYear=value=>String(value||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')
 const norm=value=>String(value||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ')
 const copy=value=>structuredClone(value)
@@ -154,29 +153,12 @@ function verificationSummary(data){
   return{stages,admissionsByYear,currentYear:data.settings.year,capacity:groupScopeTotals(data)}
 }
 
-function fallbackRecord(table,record,config){
-  const indexes=structureIndexes(config),year=cleanYear(record.academicYear||record.academicYearLabel)
-  const base={...record,crmDataJSON:record}
-  if(table==='Families')return{...base,parentName:record.parent||record.parentName||record.fatherName||'',fatherName:record.fatherName||record.parent||'',mobile:record.mobile||''}
-  if(table==='Students')return{...base,schoolId:config.school.id,boardId:indexes.boards.get(norm(normalizeBoard(record.board)))||'',groupId:indexes.groupId(record.board,record.grade),classId:indexes.classId(record.board,record.grade),grade:record.grade||'',name:record.name||'Unnamed student',stage:record.stage||'New Lead',heardJSON:record.heard||[],historyJSON:record.history||[],remarkHistoryJSON:record.remarkHistory||[],followUpDate:record.followUp||''}
-  if(table==='WalkIns')return{...base,schoolId:config.school.id,submittedAt:record.submitted||'',parentMobile:record.parentMobile||'',secondaryMobile:record.secondaryMobile||'',status:record.status||'unmatched',outcome:record.outcome||'Pending',heardJSON:record.heard||[]}
-  if(table==='WalkInChildren')return{...base,walkInId:record.walkInId,name:record.name||'',grade:record.grade||'',boardId:indexes.boards.get(norm(normalizeBoard(record.board)))||'',classId:indexes.classId(record.board,record.grade)}
-  if(table==='WalkInLinks')return{...base,walkInId:record.walkInId,studentId:record.studentId,familyId:record.familyId||''}
-  if(table==='FollowUps')return{...base,studentId:record.studentId,date:record.date||'',remarks:record.remarks||'',nextFollowUp:record.nextFollowUp||''}
-  if(table==='Admissions')return{...base,schoolId:config.school.id,studentId:record.studentId,familyId:record.familyId||'',academicYear:year,academicYearId:schoolYear(config,year)}
-  if(table==='Retention')return{...base,schoolId:config.school.id,name:record.name||'',grade:record.grade||'',academicYearId:schoolYear(config,year),status:record.status||'Continuing'}
-  if(table==='RetentionHistory')return{...base,schoolId:config.school.id,eventType:record.eventType||record.type||'Status',eventDate:record.eventDate||record.date||''}
-  if(table==='PromotionHistory')return{...base,schoolId:config.school.id,academicYearId:schoolYear(config,year||'2026-27'),promotedAt:record.createdAt||new Date().toISOString()}
-  return base
-}
-
 export function desiredRecords(data,config){
   const plan=buildMigrationPlan(data,config)
   if(plan.issues.length)throw Object.assign(new Error('A record could not be prepared for saving.'),{migrationIssues:plan.issues})
   return plan.records
 }
 
-export function recordForBackend(table,record,config){return fallbackRecord(table,record,config)}
 export {BUSINESS_TABLES,businessCounts,verificationSummary}
 
 let backendContext=null

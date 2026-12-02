@@ -64,5 +64,4 @@ export const mockAdapter={
     catch(error){try{const damaged=localStorage.getItem(KEY);if(damaged)localStorage.setItem(`${KEY}-recovery-${Date.now()}`,damaged)}catch{}console.error('Could not load saved admission data; starting with an empty workspace.',error);return makeInitialData()}
   },
   save(data){try{localStorage.setItem(KEY,JSON.stringify(data));return data}catch(error){console.error('Could not save admission data.',error);throw error}},
-  reset(){const data=makeInitialData();localStorage.setItem(KEY,JSON.stringify(data));return data}
 }
