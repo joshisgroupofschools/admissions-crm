@@ -1,15 +1,12 @@
-import {BookOpen,GraduationCap,LayoutDashboard,ListTodo,Menu,Settings,Users,School} from 'lucide-react'
+import {GraduationCap,LayoutDashboard,ListTodo,Menu,School} from 'lucide-react'
 
 const NAV_ITEMS=[
   ['Dashboard',LayoutDashboard],
-  ['All Enquiries',Users],
-  ['Follow-ups',ListTodo],
+  ['Enquiries & Follow-ups',ListTodo],
   ['Capacity Planning',School],
-  ['How to use',BookOpen],
-  ['Settings',Settings],
 ]
 
-export function AppShell({page,setPage,year,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onSignOut,children,overlays}){
+export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onSignOut,children,overlays}){
   return <div className="app-shell journal-shell">
     <header className="journal-masthead">
       <div className="journal-topline">
@@ -18,7 +15,7 @@ export function AppShell({page,setPage,year,mobileNav,setMobileNav,saveStatus,on
             <span className="journal-brand-mark"><GraduationCap size={23}/></span>
             <span className="journal-brand-copy"><strong>Vidyaniketan</strong><small>SCHOOL · ADMISSIONS OFFICE</small></span>
           </a>
-          <div className="journal-year"><span>ACADEMIC YEAR</span><strong>{year}</strong></div>
+          <label className="journal-year"><span>ACADEMIC YEAR</span><select aria-label="Academic year" value={year} onChange={event=>onYearChange(event.target.value)}>{!years.some(item=>item.label===year)&&<option value={year}>{year}</option>}{years.map(item=><option key={item.id} value={item.label}>{item.label}</option>)}</select></label>
         </div>
         <button type="button" className="journal-mobile-toggle" aria-label={mobileNav?'Close navigation':'Open navigation'} aria-expanded={mobileNav} onClick={()=>setMobileNav(value=>!value)}><Menu size={19}/></button>
         <div className="journal-actions">
@@ -28,7 +25,7 @@ export function AppShell({page,setPage,year,mobileNav,setMobileNav,saveStatus,on
         </div>
       </div>
       <nav className={`journal-nav ${mobileNav?'is-open':''}`} aria-label="Main navigation">
-        {NAV_ITEMS.map(([name,Icon])=><button className={`journal-nav-item ${page===name?'is-active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setMobileNav(false)}}><Icon size={16}/><span>{name}</span></button>)}
+        {NAV_ITEMS.map(([name,Icon])=><button className={`journal-nav-item ${page===name?'is-active':''}`} key={name} aria-current={page===name?'page':undefined} onClick={()=>{name==='Enquiries & Follow-ups'?onOpenRecords():setPage(name);setMobileNav(false)}}><Icon size={16}/><span>{name}</span></button>)}
       </nav>
       {mobileNav&&<button type="button" className="journal-nav-scrim" aria-label="Close navigation" onClick={()=>setMobileNav(false)}/>}
     </header>

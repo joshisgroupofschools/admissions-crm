@@ -166,7 +166,7 @@ input::placeholder,textarea::placeholder{color:#857b80}
 .toast{border:1px solid var(--j-line)!important;border-left:4px solid var(--j-red)!important;border-radius:2px!important;background:var(--j-surface)!important;color:var(--j-plum)!important;box-shadow:0 8px 24px rgba(38,27,43,.12)!important}
 
 /* Small-screen navigation, readable stacked tables and touch targets */
-@media(max-width:1120px){
+@media(max-width:1280px){
  .journal-masthead{padding-inline:22px}
  .journal-mobile-toggle{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--j-line);border-radius:2px;background:transparent;color:var(--j-plum)}
  .journal-nav{display:none;position:absolute;top:100%;left:0;right:0;z-index:31;padding:10px 16px;background:var(--j-paper);border-bottom:1px solid var(--j-plum);box-shadow:0 8px 20px rgba(38,27,43,.1)}
@@ -281,4 +281,64 @@ input::placeholder,textarea::placeholder{color:#857b80}
  .dashboard-command .dashboard-metric:nth-child(n+5){border-bottom:0!important}
  .dashboard-command .dashboard-metric>small{max-width:125px}
  .dashboard-command .dashboard-mini-rates>span{min-width:100%;border-right:0}
+}
+
+/* Compact shell and shared Enquiries / Follow-ups workspace. */
+@media(min-width:1281px){
+ .journal-masthead{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:64px;padding:0 clamp(18px,3vw,42px)}
+ .journal-topline{display:contents}
+ .journal-identity{grid-column:1;grid-row:1;gap:18px}
+ .journal-year{gap:2px;padding-left:16px}
+ .journal-year select{width:96px;min-height:24px!important;height:24px;padding:0!important;border:0!important;background:transparent!important;font:600 12px 'Courier New',monospace!important;color:var(--j-plum)!important}
+ .journal-nav{grid-column:2;grid-row:1;justify-content:center;min-height:0;padding:0 10px;border:0}
+ .journal-nav-item{padding:12px 10px;font-size:12px}
+ .journal-actions{grid-column:3;grid-row:1;gap:9px}
+}
+@media(max-width:1280px){
+ .journal-year select{width:96px;min-height:24px!important;height:24px;padding:0!important;border:0!important;background:transparent!important;font:600 12px 'Courier New',monospace!important;color:var(--j-plum)!important}
+}
+.journal-main{padding-top:20px!important}
+.records-view-switch{display:flex;align-items:center;gap:4px;margin:0 0 17px;padding:4px;width:max-content;max-width:100%;border:1px solid var(--j-line);background:#eee8df}
+.records-view-switch button{display:flex;align-items:center;gap:9px;min-height:34px;padding:0 13px;border:0;background:transparent;color:var(--j-muted);font-size:12px;font-weight:600}
+.records-view-switch button.active{background:var(--j-plum);color:#fff}
+.records-view-switch button span{display:inline-grid;place-items:center;min-width:21px;height:19px;padding:0 5px;background:rgba(255,255,255,.18);font:10px 'Courier New',monospace}
+.records-view-switch button:not(.active) span{background:#ddd5cb;color:var(--j-plum)}
+.page-header:not(.capacity-page-header),.page-header.capacity-page-header{margin-bottom:16px!important;padding-bottom:11px!important}
+.page-header h1,.page-header:not(.capacity-page-header) h1{font-size:clamp(26px,3vw,34px)!important}
+.dashboard-command{max-width:1320px!important}
+.dashboard-command .dashboard-command-header.dashboard-welcome{min-height:112px!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;margin-bottom:17px!important;padding:17px 22px!important;border-left-width:5px!important}
+.dashboard-command .dashboard-command-header.dashboard-welcome:after{display:none}
+.dashboard-command .dashboard-welcome-label{margin-bottom:7px!important;font-size:9px!important}
+.dashboard-command .dashboard-welcome-copy h1{font-size:clamp(30px,3.3vw,40px)!important}
+.dashboard-command .dashboard-welcome-copy p{margin-top:6px!important;font-size:13px!important}
+.dashboard-command details.dashboard-filters{margin-bottom:20px!important}
+.dashboard-command .dashboard-followups{margin-bottom:25px!important;gap:8px!important}
+.dashboard-command .dashboard-followups-heading{padding-bottom:0!important}
+.dashboard-command .dashboard-followups-heading strong{font-size:18px!important}
+.dashboard-command .dashboard-followups>button{min-height:54px!important;padding:8px 11px!important}
+.dashboard-command .dashboard-followups>button b{font-size:21px!important}
+.dashboard-command .dashboard-overview{margin-bottom:24px!important}
+.dashboard-command .dashboard-section-heading{margin-bottom:8px!important;padding-bottom:7px}
+.dashboard-command .dashboard-section-heading h2{font-size:21px!important}
+.dashboard-command .dashboard-metric{min-height:87px!important;padding:10px 15px!important;gap:3px 9px!important}
+.dashboard-command .dashboard-metric>strong{font-size:31px!important}
+ .dashboard-command .dashboard-metric>small{font-size:11px!important;line-height:1.4!important}
+.dashboard-command .dashboard-target{padding:12px 15px!important}
+.dashboard-command .dashboard-mini-rates{margin-bottom:25px}
+.dashboard-command .dashboard-pipeline{margin-bottom:25px!important}
+.dashboard-command .dashboard-pipeline-stages>button{min-height:52px;padding:8px 10px}
+.dashboard-command .dashboard-pipeline-step{width:22px;height:22px}
+.dashboard-command .dashboard-panel{padding:15px!important}
+@media(max-width:760px){
+ .journal-main{padding-top:14px!important}
+ .records-view-switch{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ .records-view-switch button{justify-content:center;padding:0 8px}
+ .dashboard-command .dashboard-command-header.dashboard-welcome{min-height:0!important;padding:16px!important}
+ .dashboard-command .dashboard-welcome-copy h1{font-size:32px!important}
+ .dashboard-command .dashboard-followups{margin-bottom:20px!important}
+ .dashboard-command .dashboard-followups>button{min-height:50px!important}
+ .dashboard-command .dashboard-metric{min-height:76px!important;padding:9px!important}
+ .dashboard-command .dashboard-metric>strong{font-size:26px!important}
+ .dashboard-command .dashboard-metric>small{max-width:110px;font-size:11px!important}
+ .dashboard-command .dashboard-mini-rates{margin-bottom:20px}
 }

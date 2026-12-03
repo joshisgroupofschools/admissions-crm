@@ -2,7 +2,6 @@ import {CalendarCheck} from 'lucide-react'
 import {useEffect,useState} from 'react'
 import {fmtDate,classLabel} from './helpers'
 import {ADMISSION_STAGES,CONTACT_STAGES,HEARD_SOURCES,SOURCES,WALK_IN_STAGES,LEGACY_WALK_IN_STAGES,localDateISO,isAdmissionStage} from './data'
-import {isValidAcademicYearLabel,nextAcademicYearLabel} from './academicYear.js'
 
 export const stageOptions=student=>{const current=student.stage||'New Lead';if(ADMISSION_STAGES.includes(current)){const index=ADMISSION_STAGES.indexOf(current);return[current,...(ADMISSION_STAGES[index+1]?[ADMISSION_STAGES[index+1]]:[])]}if(current==='All Done'||current==='Lost')return[current];if(current==='New Lead')return[current,...CONTACT_STAGES];if(CONTACT_STAGES.includes(current))return[...new Set([current,...CONTACT_STAGES,...(current==='Contacted - Seems Positive'?WALK_IN_STAGES:[])])];if(current==='Positive')return[current,...WALK_IN_STAGES,'Admission Form Taken'];if(current.startsWith('Walk-in'))return[...new Set([current,...WALK_IN_STAGES,...(current==='Walk-in Positive'?['Admission Form Taken']:[])])];return[current,...CONTACT_STAGES]}
 
@@ -19,7 +18,7 @@ export function Enquiries({students,data,walkIns=[],openWalk,search,setSearch,st
  const changeFilter=fn=>{setPage(0);fn()}
  const clearFilters=()=>{setPage(0);setSearch('');setStage('');setSource('');setRecordIds(null);setViewTitle('All enquiries');setFilters({grade:'',board:'',heard:'',from:'',to:'',sort:'latest'})}
  const walkInQueue=walkIns.filter(w=>w.status==='unmatched')
- return <><div className="page-header"><div><div className="eyebrow">ADMISSIONS CRM</div><h1>{viewTitle}</h1><p>Follow each family from their first enquiry through to admission. A direct walk-in is automatically recorded as an enquiry.</p></div></div>
+ return <>{viewTitle!=='All enquiries'&&<div className="page-header"><div><div className="eyebrow">ADMISSIONS CRM</div><h1>{viewTitle}</h1></div></div>}
  {walkInQueue.length>0&&<section className="walkin-link-queue"><div className="queue-notice"><span><CalendarCheck size={18}/></span><div><strong>{walkInQueue.length} walk-in form{walkInQueue.length===1?'':'s'} need linking</strong><small>Review each form here. Linked visits remain in the student’s history.</small></div></div><div className="record-list">{walkInQueue.map(w=>{const children=(w.children||[]).map(child=>child.name).filter(Boolean);return <article className="walkin-card" key={w.id}><div className="walkin-head"><div className="walkin-symbol"><CalendarCheck size={18}/></div><div className="walkin-title"><strong>{children.length?`Visit for ${children.join(' & ')}`:'Family visit'}</strong><span>Received {fmtDate(w.submitted)||'Date not recorded'} · {w.fatherName||'Parent not provided'} · {w.parentMobile||'No phone number'}</span></div><span className="badge amber">Needs linking</span></div><div className="walkin-children">{(w.children||[]).map((child,index)=><div className="child-chip" key={index}><span>Child {index+1}</span><strong>{child.name||'Name not provided'}</strong><small>{classLabel(child.grade)} · {child.board||'Board not decided'}</small></div>)}</div><div className="walkin-foot"><span>{(w.heard||[]).join(', ')||'Source not recorded'}</span><button type="button" className="button primary small" onClick={()=>openWalk(w)}>Review and link</button></div></article>})}</div></section>}
  <div className="enquiries-filter-panel">
   <label className="enquiry-search">Find a family<input value={search} onChange={e=>changeFilter(()=>setSearch(e.target.value))} placeholder="Search name, phone, school or note"/></label>
@@ -49,59 +48,5 @@ export function Followups({students,data,recordCall,open,selectedGroup,setSelect
  const sortDue=rows=>rows.slice().sort((a,b)=>String(a.followUp||'9999').localeCompare(String(b.followUp||'9999'))||String(a.name||'').localeCompare(String(b.name||'')))
  const groups=[['Overdue',sortDue(active.filter(s=>s.followUp<today&&s.followUp))],['Due today',sortDue(active.filter(s=>s.followUp===today))],['Tomorrow',sortDue(active.filter(s=>s.followUp===plus(1)))],['Upcoming · next 7 days',sortDue(active.filter(s=>s.followUp>plus(1)&&s.followUp<=plus(7)))],['Later',sortDue(active.filter(s=>s.followUp>plus(7)))]]
  const selected=groups.find(([name])=>name===selectedGroup)||groups[0]
- return <><div className="page-header"><div><div className="eyebrow">ADMISSIONS CRM</div><h1>Follow-ups</h1><p>Call families in date order. Record the result and next step once.</p></div></div><nav className="followup-periods" aria-label="Follow-ups by date">{groups.map(([name,rows])=><button key={name} type="button" className={selected?.[0]===name?'active':''} onClick={()=>setSelectedGroup(name)}><span>{name}</span><b>{rows.length}</b></button>)}</nav>{selected&&<section className="follow-section"><div className="section-title"><div><h2>{selected[0]}</h2><p>Earliest due first · {selected[1].length} families</p></div></div>{selected[1].length?<div className="followups-register-wrap"><table className="followups-register"><thead><tr><th>Family / Student</th><th>Class</th><th>Phone</th><th>Current stage</th><th>Next follow-up</th><th></th></tr></thead><tbody>{selected[1].map(s=>{const family=data.families.find(f=>f.id===s.familyId)||{},phone=family.mobile||family.mobile2||'';return <tr key={s.id} onClick={event=>{if(!event.target.closest('button,details,a'))open?.(s)}}><td data-label="Family / Student"><strong>{s.name}</strong><small>{family.parent||'Family'}{s.remarks?` · ${s.remarks}`:''}</small></td><td data-label="Class">{classLabel(s.grade)} · {s.board}</td><td data-label="Phone">{phone?<a className="followup-phone" href={`tel:${phone.replace(/[^\d+]/g,'')}`}>{phone}</a>:'—'}</td><td data-label="Current stage"><span className={`badge ${s.stage==='Lost'?'red':'amber'}`}>{s.stage}</span></td><td data-label="Next follow-up">{fmtDate(s.followUp)}</td><td data-label="Action"><button type="button" className="button small primary" onClick={()=>recordCall(s)}>Record call</button></td></tr>})}</tbody></table></div>:<div className="panel followups-empty"><strong>No follow-ups in this date range.</strong><p>Choose another date above, or schedule the next follow-up from a student record.</p></div>}</section>}</>
-}
-
-export function SettingsPage({data,update,setPage,addDemoData,removeDemoData,addAcademicYear}){
- const sources=data.settings.heardSources||HEARD_SOURCES
- const years=[...(data.academicYears||[])].sort((a,b)=>String(a.label).localeCompare(String(b.label)))
- const [newSource,setNewSource]=useState('')
- const [newAcademicYear,setNewAcademicYear]=useState(()=>nextAcademicYearLabel(years))
- const [yearError,setYearError]=useState('')
- const changeSource=(index,value)=>update(d=>{
-  const current=d.settings.heardSources||[...HEARD_SOURCES],old=current[index],next=value.trim()
-  if(!next||current.some((item,i)=>i!==index&&item.toLowerCase()===next.toLowerCase()))return
-  current[index]=next;d.settings.heardSources=current
-  if(d.settings.referrerSource===old)d.settings.referrerSource=next
- })
- const addSource=()=>{
-  const value=newSource.trim()
-  if(!value||sources.some(item=>item.toLowerCase()===value.toLowerCase()))return
-  update(d=>{d.settings.heardSources=[...(d.settings.heardSources||HEARD_SOURCES),value]})
-  setNewSource('')
- }
- const removeSource=index=>{
-  const removed=sources[index]
-  update(d=>{d.settings.heardSources=(d.settings.heardSources||HEARD_SOURCES).filter((_,i)=>i!==index);if(d.settings.referrerSource===removed)d.settings.referrerSource=''})
- }
- const submitAcademicYear=async event=>{
-  event.preventDefault()
-  const label=newAcademicYear.trim()
-  if(!isValidAcademicYearLabel(label)){setYearError('Enter consecutive years, for example 2028-29.');return}
-  if(years.some(year=>year.label===label)){setYearError(`${label} is already configured.`);return}
-  setYearError('')
-  if(await addAcademicYear(label))setNewAcademicYear(nextAcademicYearLabel([...years,{label}]))
- }
- const currentYearConfigured=years.some(year=>year.label===data.settings.year)
- return <>
-  <div className="page-header"><div><div className="eyebrow">ADMISSIONS CRM</div><h1>Settings</h1><p>School settings and the connected capacity source of truth.</p></div></div>
-  <section className="panel settings-panel">
-   <h2>Academic year</h2>
-   <label className="setting-field">Current year
-    <select value={data.settings.year} onChange={event=>update(d=>{d.settings.year=event.target.value})}>
-     {!currentYearConfigured&&<option value={data.settings.year} disabled>{data.settings.year} (not configured)</option>}
-     {years.map(year=><option key={year.id} value={year.label}>{year.label}</option>)}
-    </select>
-   </label>
-   <p>Only configured years can be selected. Add the next year here when it is needed.</p>
-   <form className="heard-source-add" onSubmit={submitAcademicYear}>
-    <input aria-label="New academic year" value={newAcademicYear} onChange={event=>{setNewAcademicYear(event.target.value);setYearError('')}} placeholder="2028-29" />
-    <button type="submit" className="button primary small">Add academic year</button>
-   </form>
-   {yearError&&<p role="alert" className="enquiry-field-error">{yearError}</p>}
-  </section>
-  <section className="panel settings-panel"><h2>How families heard about us</h2><p>This one source list is shared by enquiry forms, walk-in forms and dashboard reports.</p><div className="heard-source-settings">{sources.map((source,index)=><div className="heard-source-row" key={`${source}-${index}`}><input aria-label={`Source ${index+1}`} value={source} onChange={event=>changeSource(index,event.target.value)}/><button type="button" className="button danger small" onClick={()=>removeSource(index)}>Remove</button></div>)}</div><form className="heard-source-add" onSubmit={event=>{event.preventDefault();addSource()}}><input value={newSource} onChange={event=>setNewSource(event.target.value)} placeholder="Add a source"/><button className="button primary small">Add source</button></form></section>
-  <section className="panel settings-panel"><h2>Targets, seats and admissions</h2><p>These figures are edited once on the class cards and flow into board summaries, group targets and dashboard seats remaining.</p><button className="button primary" onClick={()=>setPage('Capacity Planning')}>Open capacity cards →</button></section>
-  <section className="panel settings-panel"><h2>Demo records</h2><p>Practice with sample enquiries, walk-ins and admissions. Demo records are labeled DEMO and can be removed without deleting real records.</p><div className="header-actions"><button type="button" className="button primary" onClick={addDemoData}>Add demo records</button><button type="button" className="button danger" onClick={removeDemoData} disabled={!data.students.some(record=>record.demoRecord)&&!data.walkIns.some(record=>record.demoRecord)}>Delete demo records</button></div></section>
- </>
+ return <><nav className="followup-periods" aria-label="Follow-ups by date">{groups.map(([name,rows])=><button key={name} type="button" className={selected?.[0]===name?'active':''} onClick={()=>setSelectedGroup(name)}><span>{name}</span><b>{rows.length}</b></button>)}</nav>{selected&&<section className="follow-section"><div className="section-title"><div><h2>{selected[0]}</h2><p>Earliest due first · {selected[1].length} families</p></div></div>{selected[1].length?<div className="followups-register-wrap"><table className="followups-register"><thead><tr><th>Family / Student</th><th>Class</th><th>Phone</th><th>Current stage</th><th>Next follow-up</th><th></th></tr></thead><tbody>{selected[1].map(s=>{const family=data.families.find(f=>f.id===s.familyId)||{},phone=family.mobile||family.mobile2||'';return <tr key={s.id} onClick={event=>{if(!event.target.closest('button,details,a'))open?.(s)}}><td data-label="Family / Student"><strong>{s.name}</strong><small>{family.parent||'Family'}{s.remarks?` · ${s.remarks}`:''}</small></td><td data-label="Class">{classLabel(s.grade)} · {s.board}</td><td data-label="Phone">{phone?<a className="followup-phone" href={`tel:${phone.replace(/[^\d+]/g,'')}`}>{phone}</a>:'—'}</td><td data-label="Current stage"><span className={`badge ${s.stage==='Lost'?'red':'amber'}`}>{s.stage}</span></td><td data-label="Next follow-up">{fmtDate(s.followUp)}</td><td data-label="Action"><button type="button" className="button small primary" onClick={()=>recordCall(s)}>Record call</button></td></tr>})}</tbody></table></div>:<div className="panel followups-empty"><strong>No follow-ups in this date range.</strong><p>Choose another date above, or schedule the next follow-up from a student record.</p></div>}</section>}</>
 }
