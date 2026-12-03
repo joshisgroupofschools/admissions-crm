@@ -156,11 +156,8 @@ function classCode_(boardKey, name) { return boardKey+':'+name; }
 
 // Deactivates the removed second-shift EuroKids classes while preserving student history.
 function deactivateEuroKidsShiftTwo_() {
-  const props=PropertiesService.getScriptProperties(),key='EUROKIDS_SHIFT_TWO_REMOVED_V1';
-  if(props.getProperty(key)==='done')return;
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
-    if(props.getProperty(key)==='done')return;
     const now=nowIso_(),school=findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
     if(!school)throw apiError_('SCHOOL_NOT_CONFIGURED','School setup is missing.');
     const structure=findByField_('SchoolStructure','schoolId',school.id),group=structure.find(row=>row.entityType==='group'&&row.code==='group:eurokids');
@@ -181,7 +178,6 @@ function deactivateEuroKidsShiftTwo_() {
       changed=true;
     }
     if(changed)invalidateBootstrapTable_('SchoolStructure');
-    props.setProperty(key,'done');
   }finally{lock.releaseLock();}
 }
 function upsertSetting_(ss, schoolId, key, value, now) {
