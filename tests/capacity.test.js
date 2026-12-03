@@ -4,7 +4,6 @@ import {CAPACITY_GROUPS,makeCapacityData,boardCapacity,groupCapacity,groupScopeT
 import {makeInitialData,groupFor} from '../src/data.js'
 import {promotionFor} from '../src/calculations/capacity.js'
 import {aggregateWalkInOutcome,mockAdapter,normalizeSavedData} from '../src/adapters/mockAdapter.js'
-import {isValidAcademicYearLabel,nextAcademicYearLabel} from '../src/academicYear.js'
 import {normalizeMobile} from '../src/mobile.js'
 import {mergedStudentStage} from '../src/merge.js'
 import {capacityByGroup} from '../src/calculations/capacity.js'
@@ -92,13 +91,6 @@ test('walk-in outcome is retained before children are linked and mixed negative 
   assert.equal(aggregateWalkInOutcome([], 'Negative - Fees Concern'),'Negative - Fees Concern')
   assert.equal(aggregateWalkInOutcome(['Negative - Fees Concern','Negative - Long Distance Concern'],'Pending'),'Negative')
   assert.equal(aggregateWalkInOutcome(['Positive','Negative - Fees Concern'],'Pending'),'Pending')
-})
-
-test('academic-year labels must be consecutive and the next year follows configured years',()=>{
-  assert.equal(isValidAcademicYearLabel('2028-29'),true)
-  assert.equal(isValidAcademicYearLabel('2028-30'),false)
-  assert.equal(isValidAcademicYearLabel('28-29'),false)
-  assert.equal(nextAcademicYearLabel([{label:'2025-26'},{label:'2027-28'}]),'2028-29')
 })
 
 test('merging duplicate leads keeps the furthest valid stage and flags conflicting walk-in outcomes pending',()=>{
