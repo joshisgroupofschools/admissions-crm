@@ -46,7 +46,7 @@ function dispatchApi_(body, requestId) {
 }
 
 function bootstrapRecords_() {
-  ensureEuroKidsShiftClasses_();
+  deactivateEuroKidsShiftTwo_();
   const tables = {};
   const names = Array.from(API_ENTITIES);
   const cache=CacheService.getScriptCache();

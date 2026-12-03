@@ -11,7 +11,7 @@ const WALK_IN_CASES=[
   {outcome:'Positive',stage:'Walk-in Positive'},
   {outcome:'Pending',stage:'Walk-in Pending'},
 ]
-const EARLY_EURO=['PG','PG-2','Nursery','Nursery-2','LKG','E.Jr','E.Jr-2','E.Sr','E.Sr-2']
+const EARLY_EURO=['PG','Nursery','LKG','E.Jr','E.Sr']
 const EARLY_SSC=['PG','Nursery','LKG','UKG']
 const FIRST_NAMES=['Aanya','Vivaan','Anaya','Arjun','Diya','Kabir','Meera','Ishaan','Kiara','Reyansh','Sara','Aarav','Myra','Advait','Tara','Rohan','Ira','Dev','Naira','Neil']
 const LAST_NAMES=['Shah','Mehta','Patel','Joshi','Rao','Kapoor','Nair','Desai','Iyer','Kulkarni']

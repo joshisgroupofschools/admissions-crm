@@ -26,8 +26,10 @@ function GroupPerformance({data,students,openEnquiries}){
  const getRecords=grade=>students.filter(s=>{
   if(normalizeBoard(s.board)!==normalizeBoard(selected?.group?.board)||!s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(active)))return false
   if(/^SSC \d+$/.test(grade)||/^CBSE \d+$/.test(grade))return s.grade===`Grade ${grade.match(/\d+$/)[0]}`
-  if(selected?.id==='eurokids'&&grade==='E.Jr')return ['E.Jr','LKG'].includes(s.grade)
-  if(selected?.id==='eurokids'&&grade==='E.Sr')return ['E.Sr','UKG'].includes(s.grade)
+  if(selected?.id==='eurokids'&&grade==='PG')return ['PG','PG-2'].includes(s.grade)
+  if(selected?.id==='eurokids'&&grade==='Nursery')return ['Nursery','Nursery-2'].includes(s.grade)
+  if(selected?.id==='eurokids'&&grade==='E.Jr')return ['E.Jr','E.Jr-2','LKG'].includes(s.grade)
+  if(selected?.id==='eurokids'&&grade==='E.Sr')return ['E.Sr','E.Sr-2','UKG'].includes(s.grade)
   if(selected?.id==='ssc-kg'&&grade==='LKG')return ['LKG','E.Jr'].includes(s.grade)
   if(selected?.id==='ssc-kg'&&grade==='UKG')return ['UKG','E.Sr'].includes(s.grade)
   return s.grade===grade
@@ -39,10 +41,10 @@ function GroupPerformance({data,students,openEnquiries}){
 }
 
 const CLASS_PERFORMANCE=[
- {label:'Playgroup',streams:[['SSC KG','PG','SSC',['PG']],['EUROKIDS','PG','EuroKids',['PG']],['EUROKIDS','PG-2','EuroKids',['PG-2']]]},
- {label:'Nursery',streams:[['SSC KG','Nursery','SSC',['Nursery']],['EUROKIDS','Nursery','EuroKids',['Nursery']],['EUROKIDS','Nursery-2','EuroKids',['Nursery-2']]]},
- {label:'LKG',streams:[['SSC KG','LKG','SSC',['LKG']],['EUROKIDS','E.Jr','EuroKids',['E.Jr','LKG']],['EUROKIDS','E.Jr-2','EuroKids',['E.Jr-2']]]},
- {label:'UKG',streams:[['SSC KG','UKG','SSC',['UKG']],['EUROKIDS','E.Sr','EuroKids',['E.Sr','UKG']],['EUROKIDS','E.Sr-2','EuroKids',['E.Sr-2']]]},
+ {label:'Playgroup',streams:[['SSC KG','PG','SSC',['PG']],['EUROKIDS','PG','EuroKids',['PG','PG-2']]]},
+ {label:'Nursery',streams:[['SSC KG','Nursery','SSC',['Nursery']],['EUROKIDS','Nursery','EuroKids',['Nursery','Nursery-2']]]},
+ {label:'LKG',streams:[['SSC KG','LKG','SSC',['LKG']],['EUROKIDS','E.Jr','EuroKids',['E.Jr','E.Jr-2','LKG']]]},
+ {label:'UKG',streams:[['SSC KG','UKG','SSC',['UKG']],['EUROKIDS','E.Sr','EuroKids',['E.Sr','E.Sr-2','UKG']]]},
  ...Array.from({length:10},(_,i)=>{const n=i+1;return{label:`Grade ${n}`,streams:[[`SSC ${n<=5?'1-5':'6-10'}`,`SSC ${n}`,'SSC',[`Grade ${n}`]],[`CBSE ${n<=5?'1-5':'6-10'}`,`CBSE ${n}`,'CBSE',[`Grade ${n}`]]]}}),
 ]
 function ClassPerformance({data,students,openEnquiries}){

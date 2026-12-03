@@ -3,7 +3,7 @@ import {ArrowLeft,ChevronDown,ChevronRight,ChevronUp} from 'lucide-react'
 import {BOARDS,CLASSES,SOURCES,HEARD_SOURCES,localDateISO} from './data'
 import {classLabel} from './helpers'
 
-const EARLY_CLASSES=new Set(['PG','PG-2','Nursery','Nursery-2','LKG','UKG','E.Jr','E.Jr-2','E.Sr','E.Sr-2'])
+const EARLY_CLASSES=new Set(['PG','Nursery','LKG','UKG','E.Jr','E.Sr'])
 const boardsFor=grade=>EARLY_CLASSES.has(grade)?BOARDS.filter(board=>board!=='CBSE'):BOARDS.filter(board=>board!=='EuroKids')
 
 function FieldError({children}){return children?<small className="enquiry-field-error" role="alert">{children}</small>:null}

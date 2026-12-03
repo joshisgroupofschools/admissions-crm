@@ -2,7 +2,7 @@ import {makeCapacityData} from './capacityData.js'
 
 export const GROUPS=['EUROKIDS','SSC KG','SSC 1-5','SSC 6-10','CBSE 1-5','CBSE 6-10']
 export const BOARDS=['SSC','CBSE','EuroKids','Not Yet Decided']
-export const CLASSES=['PG','PG-2','Nursery','Nursery-2','LKG','UKG','E.Jr','E.Jr-2','E.Sr','E.Sr-2',...Array.from({length:10},(_,i)=>`Grade ${i+1}`)]
+export const CLASSES=['PG','Nursery','LKG','UKG','E.Jr','E.Sr',...Array.from({length:10},(_,i)=>`Grade ${i+1}`)]
 export const CONTACT_STAGES=['Contacted - Seems Positive','Contacted - Seems Negative','Contacted - Undecided','Contacted - Not Answering','Not Contacted']
 export const WALK_IN_STAGES=['Walk-in Positive','Walk-in Negative - Not Interested','Walk-in Negative - Fees Concern','Walk-in Negative - Long Distance Concern','Walk-in Negative - Other Reason']
 export const LEGACY_WALK_IN_STAGES=['Walk-in Pending','Walk-in Negative','Walk-in Fees Concern','Walk-in Other Issue']

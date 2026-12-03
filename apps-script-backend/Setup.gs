@@ -108,7 +108,7 @@ function createSchoolStructure_(schoolId, now) {
   };
   const groupSpecs = [
     ['ssc-kg','SSC KG','SSC',1,['PG','Nursery','LKG','UKG']],
-    ['eurokids','EUROKIDS','EUROKIDS',2,['PG','PG-2','Nursery','Nursery-2','E.Jr','E.Jr-2','E.Sr','E.Sr-2']],
+    ['eurokids','EUROKIDS','EUROKIDS',2,['PG','Nursery','E.Jr','E.Sr']],
     ['ssc-1-5','SSC 1-5','SSC',3,[1,2,3,4,5].map(n=>'SSC '+n)],
     ['ssc-6-10','SSC 6-10','SSC',4,[6,7,8,9,10].map(n=>'SSC '+n)],
     ['cbse-1-5','CBSE 1-5','CBSE',5,[1,2,3,4,5].map(n=>'CBSE '+n)],
@@ -128,7 +128,6 @@ function createSchoolStructure_(schoolId, now) {
   const nextMap = {
     'SSC:PG':'SSC:Nursery','SSC:Nursery':'SSC:LKG','SSC:LKG':'SSC:UKG','SSC:UKG':'SSC:SSC 1',
     'EUROKIDS:PG':'EUROKIDS:Nursery','EUROKIDS:Nursery':'EUROKIDS:E.Jr','EUROKIDS:E.Jr':'EUROKIDS:E.Sr',
-    'EUROKIDS:PG-2':'EUROKIDS:Nursery-2','EUROKIDS:Nursery-2':'EUROKIDS:E.Jr-2','EUROKIDS:E.Jr-2':'EUROKIDS:E.Sr-2',
   };
   ['SSC','CBSE'].forEach(board => {
     for (let grade=1; grade<10; grade++) nextMap[board+':'+board+' '+grade] = board+':'+board+' '+(grade+1);
@@ -155,53 +154,36 @@ function createSchoolStructure_(schoolId, now) {
 
 function classCode_(boardKey, name) { return boardKey+':'+name; }
 
-// Adds the second-shift EuroKids classes and their empty planning rows once.
-// It runs during the first authenticated bootstrap after this version is deployed.
-function ensureEuroKidsShiftClasses_() {
-  const props=PropertiesService.getScriptProperties(),key='EUROKIDS_SHIFT_CLASSES_V1';
+// Deactivates the removed second-shift EuroKids classes while preserving student history.
+function deactivateEuroKidsShiftTwo_() {
+  const props=PropertiesService.getScriptProperties(),key='EUROKIDS_SHIFT_TWO_REMOVED_V1';
   if(props.getProperty(key)==='done')return;
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     if(props.getProperty(key)==='done')return;
-    const ss=spreadsheet_(),now=nowIso_(),school=findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
+    const now=nowIso_(),school=findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
     if(!school)throw apiError_('SCHOOL_NOT_CONFIGURED','School setup is missing.');
     const structure=findByField_('SchoolStructure','schoolId',school.id),group=structure.find(row=>row.entityType==='group'&&row.code==='group:eurokids');
     if(!group)throw apiError_('EUROKIDS_GROUP_MISSING','EuroKids group is missing from SchoolStructure.');
-    const classes=[['PG',1,'Nursery'],['PG-2',2,'Nursery-2'],['Nursery',3,'E.Jr'],['Nursery-2',4,'E.Jr-2'],['E.Jr',5,'E.Sr'],['E.Jr-2',6,'E.Sr-2'],['E.Sr',7,''],['E.Sr-2',8,'']];
-    const byCode=new Map(structure.map(row=>[row.code,row]));
-    classes.forEach(([name,sortOrder,nextName])=>{
-      const code=classCode_('EUROKIDS',name);
-      if(!byCode.has('class:'+code)){
-        const row={id:newId_(),schoolId:school.id,entityType:'class',parentId:group.id,code:'class:'+code,name,sortOrder,isActive:true,promotesToId:'',externalExit:false,createdAt:now,updatedAt:now};
-        ss.getSheetByName('SchoolStructure').appendRow(recordToRow_('SchoolStructure',row));byCode.set(row.code,row);
-      }
-    });
-    classes.forEach(([name,sortOrder,nextName])=>{
-      const row=byCode.get('class:'+classCode_('EUROKIDS',name));
-      row.promotesToId=nextName?byCode.get('class:'+classCode_('EUROKIDS',nextName)).id:'';
-      row.sortOrder=sortOrder;row.externalExit=!row.promotesToId;row.updatedAt=now;
+    const disabled=new Set(['PG-2','Nursery-2','E.Jr-2','E.Sr-2']);
+    const nextNames={'PG-2':'Nursery','Nursery-2':'E.Jr','E.Jr-2':'E.Sr'};
+    const byName=new Map(structure.filter(row=>row.entityType==='class'&&row.parentId===group.id).map(row=>[row.name,row]));
+    let changed=false;
+    for(const row of byName.values()){
+      if(!disabled.has(row.name)||row.isActive===false)continue;
+      const nextName=nextNames[row.name];
+      row.isActive=false;
+      row.promotesToId=nextName?byName.get(nextName)?.id||'':'';
+      row.externalExit=!row.promotesToId;
+      row.updatedAt=now;
       const found=readRecord_('SchoolStructure',row.id);
       found.sheet.getRange(found.row,1,1,TABLES.SchoolStructure.length).setValues([recordToRow_('SchoolStructure',row)]);
-    });
-    const year=findByField_('AcademicYears','label','2027-28').find(row=>row.schoolId===school.id);
-    if(!year)throw apiError_('ACADEMIC_YEAR_MISSING','Planning year 2027-28 is missing.');
-    const planSheet=ss.getSheetByName('CapacityPlan'),plans=findByField_('CapacityPlan','schoolId',school.id);
-    const existingClassIds=new Set(plans.map(row=>row.classId));
-    const capacities={'PG-2':[10,1],'Nursery-2':[50,2],'E.Jr-2':[50,2],'E.Sr-2':[50,2]};
-    const euroClasses=classes.filter(([name])=>['PG-2','Nursery-2','E.Jr-2','E.Sr-2'].includes(name)).map(([name])=>byCode.get('class:'+classCode_('EUROKIDS',name)));
-    euroClasses.forEach(cls=>{
-      if(existingClassIds.has(cls.id))return;
-      const [capacity,rooms]=capacities[cls.name],id=('CP-eurokids-'+cls.name).replace(/[^A-Za-z0-9_-]/g,'_');
-      const blank={priorStrength:0,priorLeft:0,priorRetained:0,joined:0,currentStrength:0,promotedOut:0,promotedIn:0,opening:0,expectedLeave:0,expectedRetained:0,capacity,admissionsNeeded:capacity,admissionsGot:0,admissionsYet:capacity,rooms,strength2728:0};
-      const row={id,schoolId:school.id,academicYearId:year.id,groupId:group.id,classId:cls.id,priorStrength:0,priorLeft:0,joined:0,currentStrength:0,promotedOut:0,promotedIn:0,opening:0,expectedLeave:0,capacity,rooms,createdAt:now,updatedAt:now,createdBy:'system:structure-seed',updatedBy:'system:structure-seed',version:1,crmDataJSON:blank};
-      planSheet.appendRow(recordToRow_('CapacityPlan',row));
-    });
+      changed=true;
+    }
+    if(changed)invalidateBootstrapTable_('SchoolStructure');
     props.setProperty(key,'done');
-    invalidateBootstrapTable_('SchoolStructure');
-    invalidateBootstrapTable_('CapacityPlan');
   }finally{lock.releaseLock();}
 }
-
 function upsertSetting_(ss, schoolId, key, value, now) {
   const existing = findByField_('SchoolSettings','settingKey',key).find(row=>row.schoolId===schoolId);
   const record = existing || {id:newId_(),schoolId,settingKey:key,updatedBy:''};
