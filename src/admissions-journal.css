@@ -254,6 +254,7 @@ input::placeholder,textarea::placeholder{color:#857b80}
 .dashboard-command .dashboard-marketing-panel h3{color:var(--j-plum)!important;font:700 17px Georgia,serif!important}
 .dashboard-command .dashboard-marketing-panel p{color:var(--j-muted)!important;font-size:11px!important}
 .dashboard-command .dashboard-marketing-row{padding:8px 0!important;border-bottom:1px solid var(--j-line)!important}
+.dashboard-command .dashboard-source-percentage-note{margin:10px 0 0;color:var(--j-muted);font-size:10px;line-height:1.4}
 @media(max-width:760px){
  .dashboard-command .dashboard-command-header.dashboard-welcome{min-height:0!important;grid-template-columns:1fr!important;gap:8px!important;padding:23px!important}
  .dashboard-command .dashboard-command-header.dashboard-welcome:after{display:none}
