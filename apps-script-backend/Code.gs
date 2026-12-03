@@ -173,21 +173,86 @@ function performWrite_(body, user, requestId, idempotencyKey) {
     if (!Array.isArray(body.records)||!body.records.length||body.records.length>25) throw apiError_('INVALID_BATCH','A create batch must contain between 1 and 25 records.');
     // Validate every row before the first append. Without this preflight, a bad
     // last row could leave earlier rows committed while the request reports failure.
-    const prepared=prepareBatch_(tableName,body.records);
-    return {items:prepared.map((record,index)=>createRecord_(tableName,record,user,requestId,idempotencyKey+'-'+index).item)};
+    const lookup=createBatchLookup_();
+    const prepared=prepareBatch_(tableName,body.records,lookup);
+    return createBatchRecords_(tableName,prepared,user,requestId,idempotencyKey,lookup);
   }
   if (body.action === 'records.create') return createRecord_(tableName,body.record,user,requestId,idempotencyKey);
   if (body.action === 'records.update') return updateRecord_(tableName,body.id,body.patch,body.expectedVersion,user,requestId,idempotencyKey);
   return deleteRecord_(tableName,body.id,body.expectedVersion,user,requestId,idempotencyKey);
 }
 
-function prepareBatch_(tableName, records) {
+// Write a batch in a small number of Sheets operations. The former per-record
+// appendRow + audit appendRow loop held the global write lock for the whole
+// batch and could time out after committing only some records. Existing
+// identical IDs are accepted by prepareBatch_ so a retry after an interrupted
+// request safely finishes the missing rows without duplicating committed ones.
+function createBatchLookup_() {
+  const tables=new Map();
+  const load=tableName=>{
+    if(tables.has(tableName))return tables.get(tableName);
+    const sheet=tableSheet_(tableName),lastRow=sheet.getLastRow();
+    const values=lastRow<1?[]:sheet.getRange(1,1,lastRow,TABLES[tableName].length).getValues();
+    const records=recordsFromTableValues_(tableName,values);
+    const cached={records,byId:new Map(records.map(record=>[record.id,record]))};
+    tables.set(tableName,cached);
+    return cached;
+  };
+  return {
+    read:(tableName,id)=>{const record=load(tableName).byId.get(String(id));return record?{record}:null;},
+    find:(tableName,field,value)=>load(tableName).records.filter(record=>String(record[field])===String(value)),
+  };
+}
+
+function createBatchRecords_(tableName,prepared,user,requestId,idempotencyKey,lookup) {
+  lookup=lookup||createBatchLookup_();
+  const records=[];
+  const newRecords=[];
+  prepared.forEach(input=>{
+    const existing=lookup.read(tableName,input.id);
+    if(existing){records.push(existing.record);return;}
+    const now=nowIso_();
+    const record=Object.assign({},input,{createdAt:now,updatedAt:now,createdBy:user.id,updatedBy:user.id,version:1});
+    records.push(record);
+    newRecords.push(record);
+  });
+
+  if(newRecords.length){
+    const sheet=tableSheet_(tableName);
+    const firstRow=sheet.getLastRow()+1;
+    sheet.getRange(firstRow,1,newRecords.length,TABLES[tableName].length)
+      .setValues(newRecords.map(record=>recordToRow_(tableName,record)));
+  }
+
+  // If Apps Script stops after writing records but before the idempotency
+  // response, a retry must also repair any audit rows that were not committed.
+  if(records.length){
+    const auditSheet=tableSheet_('AuditLog');
+    const auditLastRow=auditSheet.getLastRow();
+    const existingAuditKeys=new Set(auditLastRow<2?[]:auditSheet
+      .getRange(2,1,auditLastRow-1,TABLES.AuditLog.length).getValues()
+      .map(row=>rowToRecord_('AuditLog',row).idempotencyKey));
+    const audits=records.map((record,index)=>{
+      const auditKey=idempotencyKey+'-'+index;
+      return existingAuditKeys.has(auditKey)?null:makeAuditRecord_(user.id,'create',tableName,record.id,requestId,auditKey,null,record);
+    }).filter(Boolean);
+    if(audits.length){
+      const firstRow=auditSheet.getLastRow()+1;
+      auditSheet.getRange(firstRow,1,audits.length,TABLES.AuditLog.length)
+        .setValues(audits.map(record=>recordToRow_('AuditLog',record)));
+    }
+  }
+  return {items:records};
+}
+
+function prepareBatch_(tableName, records, lookup) {
+  lookup=lookup||createBatchLookup_();
   const ids=new Set(), uniqueKeys=new Set();
   return records.map(input=>{
     if(!input||typeof input!=='object'||Array.isArray(input))throw apiError_('INVALID_RECORD','Every batch record must be an object.');
     const record=cleanRecordFields_(tableName,input,false);
     if(tableName==='Admissions'&&record.academicYearId&&!record.academicYear){
-      const year=readRecord_('AcademicYears',record.academicYearId);
+      const year=lookup.read('AcademicYears',record.academicYearId);
       if(!year)throw apiError_('INVALID_REFERENCE','academicYearId does not refer to a configured year.');
       record.academicYear=year.record.label;
     }
@@ -196,12 +261,12 @@ function prepareBatch_(tableName, records) {
     if(!/^[A-Za-z0-9_-]{8,160}$/.test(record.id))throw apiError_('INVALID_ID','Record ID contains unsupported characters.');
     if(ids.has(record.id))throw apiError_('DUPLICATE_ID','A record ID appears more than once in this batch.');
     ids.add(record.id);
-    validateReferences_(tableName,record);
-    const existing=readRecord_(tableName,record.id);
+    validateReferences_(tableName,record,lookup);
+    const existing=lookup.read(tableName,record.id);
     if(existing){
       const same=Object.keys(record).filter(field=>field!=='id').every(field=>JSON.stringify(existing.record[field])===JSON.stringify(record[field]));
       if(!same)throw apiError_('DUPLICATE_ID','A different record with this ID already exists.');
-    }else assertUniqueRecord_(tableName,record,'');
+    }else assertUniqueRecord_(tableName,record,'',lookup);
     const uniqueKey=uniqueBatchKey_(tableName,record);
     if(uniqueKey&&uniqueKeys.has(uniqueKey))throw apiError_('DUPLICATE_RECORD','The batch contains duplicate records.');
     if(uniqueKey)uniqueKeys.add(uniqueKey);
@@ -360,8 +425,9 @@ function validateRecord_(tableName,record) {
   });
 }
 
-function validateReferences_(tableName, record) {
-  const reference = (table,field,value) => { if (value && !readRecord_(table,value)) throw apiError_('INVALID_REFERENCE',field+' does not refer to an existing record.'); };
+function validateReferences_(tableName, record, lookup) {
+  const read=(table,id)=>lookup?lookup.read(table,id):readRecord_(table,id);
+  const reference = (table,field,value) => { if (value && !read(table,value)) throw apiError_('INVALID_REFERENCE',field+' does not refer to an existing record.'); };
   if (record.familyId) reference('Families','familyId',record.familyId);
   if (record.studentId) reference('Students','studentId',record.studentId);
   if (record.walkInId) reference('WalkIns','walkInId',record.walkInId);
@@ -370,7 +436,7 @@ function validateReferences_(tableName, record) {
   if (record.academicYearId) reference('AcademicYears','academicYearId',record.academicYearId);
   const structureRef = (field,value,expectedType) => {
     if (!value) return null;
-    const target=readRecord_('SchoolStructure',value);
+    const target=read('SchoolStructure',value);
     if (!target || target.record.entityType!==expectedType) throw apiError_('INVALID_REFERENCE',field+' must refer to a configured '+expectedType+'.');
     if (record.schoolId && target.record.schoolId!==record.schoolId) throw apiError_('INVALID_REFERENCE',field+' belongs to another school.');
     return target.record;
@@ -381,7 +447,7 @@ function validateReferences_(tableName, record) {
   const fromClass=structureRef('fromClassId',record.fromClassId,'class');
   structureRef('toClassId',record.toClassId,'class');
   if (cls) {
-    const clsGroup=readRecord_('SchoolStructure',cls.parentId);
+    const clsGroup=read('SchoolStructure',cls.parentId);
     if (!clsGroup || clsGroup.record.entityType!=='group') throw apiError_('INVALID_REFERENCE','classId has no valid parent group.');
     if (group && cls.parentId!==group.id) throw apiError_('INVALID_REFERENCE','classId is not in the selected group.');
     if (board && clsGroup.record.parentId!==board.id) throw apiError_('INVALID_REFERENCE','classId is not under the selected board.');
@@ -394,25 +460,26 @@ function validateReferences_(tableName, record) {
   if (record.promotedGroupId) structureRef('promotedGroupId',record.promotedGroupId,'group');
 }
 
-function assertUniqueRecord_(tableName, record, excludeId) {
+function assertUniqueRecord_(tableName, record, excludeId, lookup) {
+  const find=(table,field,value)=>lookup?lookup.find(table,field,value):findByField_(table,field,value);
   if(tableName==='AcademicYears'){
-    const duplicate=findByField_('AcademicYears','label',record.label).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
+    const duplicate=find('AcademicYears','label',record.label).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
     if(duplicate)throw apiError_('DUPLICATE_ACADEMIC_YEAR','This academic year is already configured for this school.');
   }
   if (tableName === 'SchoolSettings') {
-    const duplicate=findByField_('SchoolSettings','settingKey',record.settingKey).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
+    const duplicate=find('SchoolSettings','settingKey',record.settingKey).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
     if (duplicate) throw apiError_('DUPLICATE_SETTING','A setting with this name already exists for this school.');
   }
   if (tableName === 'Admissions') {
-    const duplicates = findByField_('Admissions','studentId',record.studentId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);
+    const duplicates = find('Admissions','studentId',record.studentId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);
     if (duplicates.length) throw apiError_('DUPLICATE_ADMISSION','This student already has an admission for that academic year.');
   }
   if (tableName === 'CapacityPlan') {
-    const duplicates = findByField_('CapacityPlan','classId',record.classId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);
+    const duplicates = find('CapacityPlan','classId',record.classId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);
     if (duplicates.length) throw apiError_('DUPLICATE_CAPACITY_PLAN','A capacity plan already exists for this class and year.');
   }
   if (tableName === 'WalkInLinks') {
-    const duplicates = findByField_('WalkInLinks','studentId',record.studentId).filter(row=>row.walkInId===record.walkInId&&row.id!==excludeId);
+    const duplicates = find('WalkInLinks','studentId',record.studentId).filter(row=>row.walkInId===record.walkInId&&row.id!==excludeId);
     if (duplicates.length) throw apiError_('DUPLICATE_WALKIN_LINK','This student is already linked to the walk-in.');
   }
 }
@@ -423,6 +490,10 @@ function isValidAcademicYearLabel_(value){
 }
 
 function appendAudit_(actorUserId, action, entityType, entityId, requestId, idempotencyKey, before, after) {
-  const record = {id:newId_(),actorUserId,action,entityType,entityId,requestId,idempotencyKey,occurredAt:nowIso_(),beforeJSON:before?JSON.stringify(before):'',afterJSON:after?JSON.stringify(after):''};
+  const record = makeAuditRecord_(actorUserId,action,entityType,entityId,requestId,idempotencyKey,before,after);
   tableSheet_('AuditLog').appendRow(recordToRow_('AuditLog',record));
+}
+
+function makeAuditRecord_(actorUserId, action, entityType, entityId, requestId, idempotencyKey, before, after) {
+  return {id:newId_(),actorUserId,action,entityType,entityId,requestId,idempotencyKey,occurredAt:nowIso_(),beforeJSON:before?JSON.stringify(before):'',afterJSON:after?JSON.stringify(after):''};
 }

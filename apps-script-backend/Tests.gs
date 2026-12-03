@@ -72,6 +72,23 @@ function runBackendTests() {
     } catch(error) { invalidBatchRejected=error.code==='VALIDATION_ERROR'; }
     check('invalid create batch is rejected before any row is written',invalidBatchRejected&&tableSheet_('Families').getLastRow()===familyCountBeforeBatch);
 
+    // Simulate a batch interrupted after its first two records were committed.
+    // Retrying the same batch must finish the missing records and fill missing
+    // audit rows without duplicating either records or audit entries.
+    const resumeKey='test-batch-resume-'+newId_();
+    const resumeInputs=Array.from({length:4},(_,index)=>({
+      id:'SYNTH-BATCH-RESUME-'+newId_(),schoolId:school.id,
+      parentName:'Synthetic Resume '+index,mobile:'00000001'+String(index).padStart(2,'0'),
+    }));
+    cleanup.familyIds.push(...resumeInputs.map(record=>record.id));
+    const preparedResume=prepareBatch_('Families',resumeInputs);
+    createBatchRecords_('Families',preparedResume.slice(0,2),staff,newId_(),resumeKey);
+    const resumed=createBatchRecords_('Families',preparedResume,staff,newId_(),resumeKey);
+    check('interrupted create batch retry completes records and keeps one audit per record',
+      resumed.items.length===4&&resumeInputs.every((record,index)=>
+        findByField_('Families','id',record.id).length===1&&
+        findByField_('AuditLog','entityId',record.id).filter(row=>row.idempotencyKey===resumeKey+'-'+index).length===1));
+
     const duplicateIdBatch=[
       {id:'SYNTH-BATCH-FIRST-'+newId_(),schoolId:school.id,parentName:'Synthetic Batch First',mobile:'0000000003'},
       {id:familyId,schoolId:school.id,parentName:'Conflicting Existing Family',mobile:'0000000000'},
