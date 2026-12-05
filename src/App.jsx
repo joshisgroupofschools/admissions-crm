@@ -166,7 +166,7 @@ export default function App(){
    r.lossReason=lost?reason:'';r.lossReasonDetail=lost?detail:''
    if(outcome)r.walkInOutcome=outcome
    r.remarks=remarks;r.followUp=lost||complete?'':change.followUp
-   if(to==='Documents Pending')r.documentChecklist=change.documentChecklist||r.documentChecklist||emptyDocumentChecklist()
+   if(to==='Documents Pending'||to==='All Done')r.documentChecklist=change.documentChecklist||r.documentChecklist||emptyDocumentChecklist()
    r.history=[...(r.history||[]),{date:today(),createdAt:new Date().toISOString(),text:`${outcome?`Walk-in: ${outcome}; `:''}${lost?`Marked Lost - ${reason}${detail?`: ${detail}`:''}`:`${to}${change.followUp?` - next follow-up ${change.followUp}`:''}`}; ${remarks}`}]
    if(!lost){d.followUps||=[];d.followUps.push({id:createId('FUP'),studentId:r.id,familyId:r.familyId,date:today(),completedAt:new Date().toISOString(),remarks,previousRemarks,nextFollowUp:r.followUp||''})}
    if(to==='Admission Form Taken'||(to==='Documents Pending'&&directDocumentsPending)){d.admissions||=[];if(!d.admissions.some(a=>a.studentId===r.id&&String(a.academicYear||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')===String(d.settings.year||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')))d.admissions.push({id:createId('ADM'),studentId:r.id,familyId:r.familyId,academicYear:d.settings.year,confirmedAt:new Date().toISOString()})}
