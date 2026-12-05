@@ -298,12 +298,23 @@ input::placeholder,textarea::placeholder{color:#857b80}
 @media(max-width:1280px){
  .journal-year select{width:96px;min-height:24px!important;height:24px;padding:0!important;border:0!important;background:transparent!important;font:600 12px 'Courier New',monospace!important;color:var(--j-plum)!important}
 }
+@media (min-width:1025px) and (max-width:1280px){
+ .journal-masthead{grid-template-columns:minmax(190px,1fr) auto auto;grid-template-rows:64px;padding-inline:18px}
+ .journal-topline{display:contents}
+ .journal-identity{grid-column:1;grid-row:1;gap:12px}
+ .journal-year{padding-left:12px}
+ .journal-mobile-toggle{display:none}
+ .journal-nav{display:flex;position:static;grid-column:2;grid-row:1;justify-content:center;min-height:0;padding:0 4px;border:0;box-shadow:none}
+ .journal-nav-item{padding:10px 7px;font-size:11px}
+ .journal-nav-scrim{display:none}
+ .journal-actions{grid-column:3;grid-row:1;gap:6px}
+ .journal-save-state{font-size:10px}
+ .journal-add-button,.journal-signout{padding-inline:10px}
+}
 .journal-main{padding-top:20px!important}
-.records-view-switch{display:flex;align-items:center;gap:4px;margin:0 0 17px;padding:4px;width:max-content;max-width:100%;border:1px solid var(--j-line);background:#eee8df}
-.records-view-switch button{display:flex;align-items:center;gap:9px;min-height:34px;padding:0 13px;border:0;background:transparent;color:var(--j-muted);font-size:12px;font-weight:600}
-.records-view-switch button.active{background:var(--j-plum);color:#fff}
-.records-view-switch button span{display:inline-grid;place-items:center;min-width:21px;height:19px;padding:0 5px;background:rgba(255,255,255,.18);font:10px 'Courier New',monospace}
-.records-view-switch button:not(.active) span{background:#ddd5cb;color:var(--j-plum)}
+.dob-age-readout{display:block;margin-top:5px;color:var(--j-muted);font-size:11px;line-height:1.45}.dob-age-readout b{color:var(--j-green)}
+.document-checklist{margin:10px 0 14px;padding:14px;border:1px solid var(--j-line);background:#fbf8f1}.document-checklist>header{display:grid;gap:3px;margin-bottom:9px}.document-checklist>header strong{color:var(--j-plum);font-size:14px}.document-checklist>header span{color:var(--j-muted);font-size:11px}.document-checklist-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px}.document-check-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:5px 0;border-bottom:1px solid var(--j-line)}.document-check-item label{display:flex;align-items:center;gap:8px;color:var(--j-plum);font-size:12px}.document-check-item input{width:17px;height:17px;accent-color:var(--j-green)}.document-check-item small{color:var(--j-muted)}.document-not-applicable{flex:none!important;color:var(--j-muted)!important;font-size:10px!important}.document-not-applicable input{width:15px;height:15px}.call-history{margin:14px 0 2px!important;padding-left:0!important;border-left:0!important;display:flex;flex-direction:column}.latest-history-entry{order:99;border-color:#a8c8a8!important;background:var(--j-green-bg)!important}.followup-form .student-history-entry{padding:12px 14px}.followup-form .latest-history-entry p{font-size:14px;font-weight:600}
+@media(max-width:760px){.document-checklist-items{grid-template-columns:1fr}.document-check-item{align-items:flex-start}.document-check-item label{line-height:1.35}.call-history{gap:8px}}
 .page-header:not(.capacity-page-header),.page-header.capacity-page-header{margin-bottom:16px!important;padding-bottom:11px!important}
 .page-header h1,.page-header:not(.capacity-page-header) h1{font-size:clamp(26px,3vw,34px)!important}
 .dashboard-command{max-width:1320px!important}
@@ -332,8 +343,6 @@ input::placeholder,textarea::placeholder{color:#857b80}
 .dashboard-command .dashboard-panel{padding:15px!important}
 @media(max-width:760px){
  .journal-main{padding-top:14px!important}
- .records-view-switch{width:100%;display:grid;grid-template-columns:1fr 1fr}
- .records-view-switch button{justify-content:center;padding:0 8px}
  .dashboard-command .dashboard-command-header.dashboard-welcome{min-height:0!important;padding:16px!important}
  .dashboard-command .dashboard-welcome-copy h1{font-size:32px!important}
  .dashboard-command .dashboard-followups{margin-bottom:20px!important}

@@ -13,6 +13,18 @@ export const SOURCES=['Call','SMS','WhatsApp','Social Media','Reference','Direct
 export const HEARD_SOURCES=['Word of Mouth','Social Media','Banners / Flex','Referred by Parent / Staff']
 export const LOSS_REASONS=['Not Interested','Fees Concern','Distance Concern','Joined Other School','Relocated','Others']
 export const FORMALITY_STAGES=['Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done']
+export const ADMISSION_DOCUMENTS=[
+ {id:'studentBirthCertificate',label:'Student birth certificate'},
+ {id:'childAadhaar',label:'Child Aadhaar card'},
+ {id:'parentAadhaar',label:'Parent Aadhaar card'},
+ {id:'recordSheetTc',label:'Record sheet / Transfer Certificate'},
+ {id:'bonafide',label:'Bonafide certificate'},
+ {id:'pen',label:'PEN number'},
+ {id:'ageUndertaking',label:'Age consent undertaking form',optional:true},
+ {id:'casteCertificate',label:'Caste certificate',optional:true},
+]
+export const emptyDocumentChecklist=()=>({received:[],notApplicable:[]})
+export const hasCompleteDocuments=checklist=>ADMISSION_DOCUMENTS.every(document=>(checklist?.received||[]).includes(document.id)||(document.optional&&(checklist?.notApplicable||[]).includes(document.id)))
 export const isAdmissionStage=stage=>ADMISSION_STAGES.includes(stage)
 
 export function normalizeBoard(board){const value=String(board||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-');if(value==='eurokids'||value==='euro kids')return'EuroKids';if(value==='ssc')return'SSC';if(value==='cbse')return'CBSE';if(value==='not yet decided'||!value)return'Not Yet Decided';return board}

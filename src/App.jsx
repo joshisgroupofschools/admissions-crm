@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {ADMISSION_STAGES,BOARDS,CLASSES,CONTACT_STAGES,HEARD_SOURCES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,WALK_IN_STAGES,formalitiesStage,groupFor,makeInitialData,normalizeBoard,normalizeGroupName,localDateISO,todayISO,isAdmissionStage} from './data'
+import {ADMISSION_STAGES,BOARDS,CLASSES,CONTACT_STAGES,HEARD_SOURCES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,WALK_IN_STAGES,emptyDocumentChecklist,hasCompleteDocuments,formalitiesStage,groupFor,makeInitialData,normalizeBoard,normalizeGroupName,localDateISO,todayISO,isAdmissionStage} from './data'
 import {getInitial,classLabel} from './helpers'
 import {normalizeMobile} from './mobile'
 import {mergedStudentStage} from './merge'
@@ -10,11 +10,12 @@ import {BackendGate} from './BackendGate'
 import {AppShell} from './AppShell'
 import {AppOverlays} from './AppOverlays'
 import {createId} from './services/idService'
+import {toISODate,displayDob} from './date.js'
 import {capacityLocation,normalizeCapacityRow,syncCapacityAdmissions} from './capacityData'
 import {Dashboard} from './Dashboard'
 import {EnquiryWizard} from './GuidedForms'
 import {CapacityScreen} from './Capacity'
-import {Enquiries,Followups,stageOptions} from './Records'
+import {Enquiries,stageOptions} from './Records'
 const today=()=>todayISO()
 const tomorrowDate=()=>{const date=new Date(`${todayISO()}T12:00:00`);date.setDate(date.getDate()+1);return todayISO(date)}
 const matchesStudentSearch=(s,f,query)=>[s.name,s.id,s.admissionNumber,s.grade,s.board,s.source,s.walkInId,s.dateOfBirth,s.previousSchool,f?.parent,f?.fatherName,f?.mobile,f?.mobile2,...(f?.alternateMobiles||[])].join(' ').toLowerCase().includes(query.trim().toLowerCase())
@@ -30,10 +31,10 @@ function exportLocalBackup(snapshot){
  link.href=url;link.download=`admissions-crm-backup-${stamp}.json`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 export default function App(){
- const [data,setData]=useState(getInitial),[page,setPage]=useState('Dashboard'),[recordsView,setRecordsView]=useState('enquiries'),[search,setSearch]=useState(''),[stage,setStageFilter]=useState(''),[source,setSourceFilter]=useState(''),[filters,setFilters]=useState({from:'',to:'',board:'',grade:'',group:''}),[enquiryPreset,setEnquiryPreset]=useState({revision:0}),[followupSection,setFollowupSection]=useState('Overdue'),[notice,setNotice]=useState(''),[edit,setEdit]=useState(null),[walk,setWalk]=useState(null),[draft,setDraft]=useState({}),[form,setForm]=useState(emptyEnquiryForm),[enquiryErrors,setEnquiryErrors]=useState({}),[enquirySaving,setEnquirySaving]=useState(false),[walkDraft,setWalkDraft]=useState({}),[match,setMatch]=useState({}),[stageDraft,setStageDraft]=useState(null)
+ const [data,setData]=useState(getInitial),[page,setPage]=useState('Dashboard'),[search,setSearch]=useState(''),[stage,setStageFilter]=useState(''),[source,setSourceFilter]=useState(''),[filters,setFilters]=useState({from:'',to:'',board:'',grade:'',group:''}),[enquiryPreset,setEnquiryPreset]=useState({revision:0}),[notice,setNotice]=useState(''),[edit,setEdit]=useState(null),[walk,setWalk]=useState(null),[draft,setDraft]=useState({}),[form,setForm]=useState(emptyEnquiryForm),[enquiryErrors,setEnquiryErrors]=useState({}),[enquirySaving,setEnquirySaving]=useState(false),[walkDraft,setWalkDraft]=useState({}),[match,setMatch]=useState({}),[stageDraft,setStageDraft]=useState(null)
  const [followModal,setFollowModal]=useState(null),[followDraft,setFollowDraft]=useState({remarks:'',nextFollowUp:''}),[saveStatus,setSaveStatus]=useState('saved')
  const [mobileNav,setMobileNav]=useState(false),[authToken,setAuthToken]=useState(()=>sessionStorage.getItem('admissions-crm-session')||''),[backendReady,setBackendReady]=useState(false),[authBusy,setAuthBusy]=useState(false),[authError,setAuthError]=useState(null),[migrationProgress,setMigrationProgress]=useState(null)
- const loginBootstrapRef=useRef(null),saveAttemptRef=useRef(0),skipInitialSaveRef=useRef(false),recordSaveBusyRef=useRef(false),pendingWriteRef=useRef(null)
+ const loginBootstrapRef=useRef(null),saveAttemptRef=useRef(0),skipInitialSaveRef=useRef(false),skipNextEffectSaveRef=useRef(false),recordSaveBusyRef=useRef(false),pendingWriteRef=useRef(null)
  async function connectBackend(token){
   setAuthBusy(true);setAuthError(null)
   try{
@@ -56,7 +57,7 @@ export default function App(){
  }
  async function signOut(){try{if(authToken)await backendApi.logout(authToken)}catch{}dataService.clearBackend();sessionStorage.removeItem('admissions-crm-session');setAuthToken('');setBackendReady(false);setAuthError(null)}
  useEffect(()=>{if(authToken&&!backendReady)connectBackend(authToken)},[authToken,backendReady]);
- useEffect(()=>{if(!backendReady)return;if(skipInitialSaveRef.current){skipInitialSaveRef.current=false;setSaveStatus('saved');return}let live=true;const attempt=++saveAttemptRef.current;setSaveStatus('saving');dataService.save(data).then(()=>{if(live&&attempt===saveAttemptRef.current)setSaveStatus('saved')}).catch(error=>{if(live&&attempt===saveAttemptRef.current){setSaveStatus('error');setNotice(error.message||'Could not save to the shared database. Refresh and try again.')}});return()=>{live=false}},[data,backendReady]);
+ useEffect(()=>{if(!backendReady)return;if(skipInitialSaveRef.current){skipInitialSaveRef.current=false;setSaveStatus('saved');return}if(skipNextEffectSaveRef.current){skipNextEffectSaveRef.current=false;return}let live=true;const attempt=++saveAttemptRef.current;setSaveStatus('saving');dataService.save(data).then(()=>{if(live&&attempt===saveAttemptRef.current)setSaveStatus('saved')}).catch(error=>{if(live&&attempt===saveAttemptRef.current){setSaveStatus('error');setNotice(error.message||'Could not save to the shared database. Refresh and try again.')}});return()=>{live=false}},[data,backendReady]);
  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),5000);return()=>clearTimeout(t)},[notice]);
  const enquiryDirty=JSON.stringify(form)!==JSON.stringify(emptyEnquiryForm())
  const followCallLost=Boolean(followModal&&WALKIN_LOST_STAGES.includes(followDraft.to))
@@ -64,13 +65,13 @@ export default function App(){
  useEffect(()=>{if(page!=='New Enquiry'||!enquiryDirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[page,enquiryDirty])
  const changeEnquiryForm=value=>{setForm(value);setEnquiryErrors({})}
  const update=fn=>setData(prev=>syncCapacityAdmissions(dataService.update(prev,fn))),family=s=>data.families.find(f=>f.id===s.familyId)||{},students=data.students
- async function persistRecordMutation(mutate,operationKey){if(recordSaveBusyRef.current)return false;const pending=pendingWriteRef.current;if(pending&&pending.key!==operationKey){setNotice('A previous save needs to finish first. Retry that same action or reload the page before making another change.');return false}recordSaveBusyRef.current=true;setSaveStatus('saving');try{const next=pending?.nextData||syncCapacityAdmissions(dataService.update(data,mutate));pendingWriteRef.current={key:operationKey,nextData:next};await dataService.save(next);pendingWriteRef.current=null;setData(next);setSaveStatus('saved');return true}catch(error){setSaveStatus('error');setNotice(error.message||'Could not save this change. Please try again.');return false}finally{recordSaveBusyRef.current=false}}
+ async function persistRecordMutation(mutate,operationKey){if(recordSaveBusyRef.current)return false;const pending=pendingWriteRef.current;if(pending&&pending.key!==operationKey){setNotice('A previous save needs to finish first. Retry that same action or reload the page before making another change.');return false}recordSaveBusyRef.current=true;setSaveStatus('saving');try{const next=pending?.nextData||syncCapacityAdmissions(dataService.update(data,mutate));pendingWriteRef.current={key:operationKey,nextData:next};skipNextEffectSaveRef.current=true;setData(next);await dataService.save(next);pendingWriteRef.current=null;setSaveStatus('saved');return true}catch(error){setSaveStatus('error');setNotice(error.message||'Could not save this change. Please try again.');return false}finally{recordSaveBusyRef.current=false}}
  function closeForms(){if(enquiryDirty&&!window.confirm('Discard this enquiry? Your unsaved details will be lost.'))return;setPage('Dashboard');setEnquiryErrors({});setForm(emptyEnquiryForm())}
  const filtered=useMemo(()=>students.filter(s=>{return(!filters.from||s.created>=filters.from)&&(!filters.to||s.created<=filters.to)&&(!filters.board||normalizeBoard(s.board)===normalizeBoard(filters.board))&&(!filters.grade||s.grade===filters.grade)&&(!filters.group||s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(filters.group)))&&(!stage||s.stage===stage)&&(!source||s.source===source)&&(!search||matchesStudentSearch(s,family(s),search))}),[students,data.families,filters,stage,source,search])
  const dashboardFiltered=useMemo(()=>students.filter(s=>{return(!filters.from||s.created>=filters.from)&&(!filters.to||s.created<=filters.to)&&(!filters.board||normalizeBoard(s.board)===normalizeBoard(filters.board))&&(!filters.grade||s.grade===filters.grade)&&(!filters.group||s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(filters.group)))}),[students,filters])
- const openEnquiries=(preset={})=>{setRecordsView('enquiries');setEnquiryPreset(current=>({...preset,revision:current.revision+1}));setPage('Enquiries & Follow-ups')}
- const openFollowups=section=>{setRecordsView('followups');setFollowupSection(section);setPage('Enquiries & Follow-ups')}
- const openRecords=()=>{setRecordsView('enquiries');setEnquiryPreset(current=>({revision:current.revision+1,title:'All enquiries'}));setPage('Enquiries & Follow-ups')}
+ const openEnquiries=(preset={})=>{setEnquiryPreset(current=>({...preset,revision:current.revision+1}));setPage('Enquiries & Follow-ups')}
+ const openFollowups=section=>{setEnquiryPreset(current=>({revision:current.revision+1,title:`${section} follow-ups`,followUpRange:section}));setPage('Enquiries & Follow-ups')}
+ const openRecords=()=>{setEnquiryPreset(current=>({revision:current.revision+1,title:'All enquiries and follow-ups'}));setPage('Enquiries & Follow-ups')}
  async function submitEnquiry(e){
   e?.preventDefault?.()
   const children=form.children||[],parent=String(form.parent||'').trim(),mob=normalizeMobile(form.mobile),mobile2=normalizeMobile(form.mobile2),created=todayISO(),followUp=String(form.followUp||''),remarks=String(form.remarks||'').trim()
@@ -82,6 +83,7 @@ export default function App(){
   if(followUp<created)return invalid('Choose today or a future date for the first follow-up.',{followUp:'Choose today or a future date.'})
   if(children.some(child=>!child.grade))return invalid('Choose a class for every child.',Object.fromEntries(children.map((child,index)=>!child.grade?[`children.${index}.grade`]:'').filter(Boolean).map(key=>[key,'Choose a class.'])))
   if(children.some(child=>child.board&&child.board!=='Not Yet Decided'&&!groupFor(child.board,child.grade).length))return invalid('Choose a board that matches each child’s class.',Object.fromEntries(children.map((child,index)=>child.board&&child.board!=='Not Yet Decided'&&!groupFor(child.board,child.grade).length?[`children.${index}.board`]:'').filter(Boolean).map(key=>[key,'Choose a board that matches this class.'])))
+  if(children.some(child=>child.dateOfBirthInput&&!toISODate(child.dateOfBirthInput)))return invalid('Enter each date of birth as DD/MM/YYYY.',Object.fromEntries(children.map((child,index)=>child.dateOfBirthInput&&!toISODate(child.dateOfBirthInput)?[`children.${index}.dateOfBirth`]:[]).flat().map(key=>[key,'Enter a valid date in DD/MM/YYYY format.'])))
   if(children.some(child=>child.dateOfBirth&&child.dateOfBirth>created))return invalid('Date of birth cannot be in the future.',Object.fromEntries(children.map((child,index)=>child.dateOfBirth>created?[`children.${index}.dateOfBirth`]:'').filter(Boolean).map(key=>[key,'Date of birth cannot be in the future.'])))
   if(children.some(child=>child.gender&&!['Male','Female'].includes(child.gender)))return invalid('Choose Male or Female for gender.',Object.fromEntries(children.map((child,index)=>child.gender&&!['Male','Female'].includes(child.gender)?[`children.${index}.gender`]:'').filter(Boolean).map(key=>[key,'Choose Male or Female.'])))
   const existingFamily=data.families.find(record=>[record.mobile,record.mobile2,...(record.alternateMobiles||[])].map(normalizeMobile).includes(mob))
@@ -110,6 +112,7 @@ export default function App(){
  async function saveEdit(e){
   e.preventDefault()
   const nextGroups=groupFor(draft.board,draft.grade)
+  if(draft.dateOfBirthInput&&!toISODate(draft.dateOfBirthInput))return setNotice('Enter a valid date of birth as DD/MM/YYYY.')
   if(draft.dateOfBirth&&draft.dateOfBirth>todayISO())return setNotice('Date of birth cannot be in the future.')
   if(draft.gender&&!['Male','Female'].includes(draft.gender))return setNotice('Choose Male or Female for gender.')
   const mobile=normalizeMobile(draft.mobile)
@@ -123,17 +126,17 @@ export default function App(){
   const saved=await persistRecordMutation(d=>{
    const s=d.students.find(x=>x.id===edit.id)
    if((s.remarks||'')!==(draft.remarks||'')){s.remarkHistory=[...(s.remarkHistory||[]),{date:today(),previous:s.remarks||'',value:draft.remarks||''}];s.history=[...(s.history||[]),{date:today(),text:'Record remark updated; previous text retained in remark history.'}]}
-   Object.assign(s,{name:draft.name,grade:draft.grade,board:normalizeBoard(draft.board),groups:nextGroups,source:draft.source,remarks:draft.remarks,followUp:draft.followUp,dateOfBirth:draft.dateOfBirth||'',gender:draft.gender||'',aadhaarAvailable:draft.aadhaarAvailable??'',aadhaarNumber:draft.aadhaarNumber||'',penAvailable:draft.penAvailable??'',penNumber:draft.penNumber||'',previousSchool:draft.previousSchool||'',previousGrade:draft.previousGrade||'',...(isAdmissionStage(s.stage)?{formalitiesStage:s.stage}: {})})
+   Object.assign(s,{name:draft.name,grade:draft.grade,board:normalizeBoard(draft.board),groups:nextGroups,source:draft.source,remarks:draft.remarks,followUp:draft.followUp,dateOfBirth:draft.dateOfBirth||'',documentChecklist:draft.documentChecklist||s.documentChecklist||{received:[],notApplicable:[]},gender:draft.gender||'',aadhaarAvailable:draft.aadhaarAvailable??'',aadhaarNumber:draft.aadhaarNumber||'',penAvailable:draft.penAvailable??'',penNumber:draft.penNumber||'',previousSchool:draft.previousSchool||'',previousGrade:draft.previousGrade||'',...(isAdmissionStage(s.stage)?{formalitiesStage:s.stage}: {})})
    const f=d.families.find(x=>x.id===s.familyId);if(f){f.parent=draft.parent;f.fatherName=draft.parent;f.mobile=mobile;f.mobile2=alternativeMobile;f.occupation=draft.fatherOccupation||'';f.reasonForChoosing=draft.reasonForChoosing||'';for(const w of d.walkIns||[])if(w.familyId===f.id){w.fatherName=f.parent;w.occupation=f.occupation;w.reasonForChoosing=f.reasonForChoosing;w.parentMobile=mobile;w.secondaryMobile=f.mobile2;w.children=(w.children||[]).map((child,index)=>w.studentIds?.[index]===s.id?{...child,name:s.name,grade:s.grade,board:s.board}:child)}}
   },`edit:${edit.id}:${JSON.stringify(draft)}`)
   if(!saved)return
   setEdit(null);setNotice('Record changes saved and connected totals updated.')
- } function openEdit(s){setEdit(s);setDraft({...s,source:s.source==='Other'?'Reference':s.source,parent:family(s).parent,mobile:family(s).mobile,alternativeMobile:family(s).mobile2,fatherOccupation:family(s).occupation,reasonForChoosing:family(s).reasonForChoosing,formalitiesStage:formalitiesStage(s)})}
+ } function openEdit(s){setEdit(s);setDraft({...s,dateOfBirthInput:displayDob(s.dateOfBirth),documentChecklist:s.documentChecklist||{received:[],notApplicable:[]},source:s.source==='Other'?'Reference':s.source,parent:family(s).parent,mobile:family(s).mobile,alternativeMobile:family(s).mobile2,fatherOccupation:family(s).occupation,reasonForChoosing:family(s).reasonForChoosing,formalitiesStage:formalitiesStage(s)})}
  function setStage(s,to){
   if(to===s.stage)return
   if(to==='Lost'||CONTACT_STAGES.includes(to)||WALK_IN_STAGES.includes(to)||isAdmissionStage(to)){
    const reasons={'Walk-in Negative - Not Interested':'Not Interested','Walk-in Negative - Fees Concern':'Fees Concern','Walk-in Negative - Long Distance Concern':'Distance Concern','Walk-in Negative - Other Reason':'Others'}
-   setStageDraft({student:s,to,followUp:s.followUp||'',remarks:'',lossReason:reasons[to]||'',lossReasonDetail:to==='Walk-in Negative - Other Reason'?'Other reason':''})
+   setStageDraft({student:s,to,followUp:s.followUp||'',remarks:'',documentChecklist:s.documentChecklist||emptyDocumentChecklist(),lossReason:reasons[to]||'',lossReasonDetail:to==='Walk-in Negative - Other Reason'?'Other reason':''})
    return
   }
   setNotice('Choose a stage from the list.')
@@ -144,6 +147,7 @@ export default function App(){
   const outcome=outcomes[to]||''
   const lost=to==='Lost'||to==='Walk-in Negative - Not Interested'||['Negative','Fees Concern','Other Issue'].includes(outcome),complete=to==='All Done'
   if(lost&&!LOSS_REASONS.includes(reason))return setNotice('Choose a loss reason from the list.')
+  if(complete&&!hasCompleteDocuments(change.documentChecklist||s.documentChecklist))return setNotice('Complete the document checklist before marking this admission All Done.')
   if(lost&&reason==='Others'&&!detail)return setNotice('Explain the other loss reason.')
   if(!remarks)return setNotice('A remark is required for this stage.')
   if(!lost&&!complete&&(!change.followUp||change.followUp<=today()))return setNotice('Choose a future follow-up date.')
@@ -161,7 +165,8 @@ export default function App(){
    r.lossReason=lost?reason:'';r.lossReasonDetail=lost?detail:''
    if(outcome)r.walkInOutcome=outcome
    r.remarks=remarks;r.followUp=lost||complete?'':change.followUp
-   r.history=[...(r.history||[]),{date:today(),text:`${outcome?`Walk-in: ${outcome}; `:''}${lost?`Marked Lost - ${reason}${detail?`: ${detail}`:''}`:`${to}${change.followUp?` - next follow-up ${change.followUp}`:''}`}; ${remarks}`}]
+   if(to==='Documents Pending')r.documentChecklist=change.documentChecklist||r.documentChecklist||emptyDocumentChecklist()
+   r.history=[...(r.history||[]),{date:today(),createdAt:new Date().toISOString(),text:`${outcome?`Walk-in: ${outcome}; `:''}${lost?`Marked Lost - ${reason}${detail?`: ${detail}`:''}`:`${to}${change.followUp?` - next follow-up ${change.followUp}`:''}`}; ${remarks}`}]
    if(!lost){d.followUps||=[];d.followUps.push({id:createId('FUP'),studentId:r.id,familyId:r.familyId,date:today(),completedAt:new Date().toISOString(),remarks,previousRemarks,nextFollowUp:r.followUp||''})}
    if(to==='Admission Form Taken'){d.admissions||=[];if(!d.admissions.some(a=>a.studentId===r.id&&String(a.academicYear||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')===String(d.settings.year||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')))d.admissions.push({id:createId('ADM'),studentId:r.id,familyId:r.familyId,academicYear:d.settings.year,confirmedAt:new Date().toISOString()})}
    if(outcome){
@@ -268,6 +273,6 @@ export default function App(){
   if(!saved)return
   setWalk(null);setNotice('Visit linked successfully!')
  }
- if(!backendReady)return <BackendGate onLogin={submitSharedCode} busy={authBusy} error={authError} progress={migrationProgress}/>; return <AppShell page={page} setPage={setPage} onOpenRecords={openRecords} year={data.settings.year} years={data.academicYears||[]} onYearChange={value=>update(d=>{d.settings.year=value})} mobileNav={mobileNav} setMobileNav={setMobileNav} saveStatus={saveStatus} onAddEnquiry={()=>document.dispatchEvent(new Event('open-enquiry'))} onSignOut={signOut} overlays={<AppOverlays notice={notice} setNotice={setNotice} walk={walk} setWalk={setWalk} walkDraft={walkDraft} setWalkDraft={setWalkDraft} process={process} students={students} match={match} setMatch={setMatch} family={family} edit={edit} draft={draft} setDraft={setDraft} data={data} saveEdit={saveEdit} setEdit={setEdit} stageDraft={stageDraft} setStageDraft={setStageDraft} saveStageChange={saveStageChange} followModal={followModal} setFollowModal={setFollowModal} followDraft={followDraft} setFollowDraft={setFollowDraft} followCallLost={followCallLost} stageOptions={stageOptions} saveFollow={saveFollow} openEdit={openEdit} openWalk={openWalk} tomorrowDate={tomorrowDate}/>}><div className="content">{page==='New Enquiry'&&<div className="enquiry-fullscreen"><EnquiryWizard form={form} setForm={changeEnquiryForm} save={submitEnquiry} saving={enquirySaving} close={closeForms} errors={enquiryErrors} clearErrors={()=>setEnquiryErrors({})} academicYear={data.settings.year} heardSources={data.settings.heardSources||HEARD_SOURCES}/></div>}{page==='Dashboard'&&<Dashboard data={data} filtered={dashboardFiltered} filters={filters} setFilters={setFilters} openEnquiries={openEnquiries} openFollowups={openFollowups} setPage={setPage}/ >}{page==='Enquiries & Follow-ups'&&<><nav className="records-view-switch" aria-label="Records view"><button type="button" className={recordsView==='enquiries'?'active':''} aria-pressed={recordsView==='enquiries'} onClick={()=>setRecordsView('enquiries')}>Enquiries <span>{students.length}</span></button><button type="button" className={recordsView==='followups'?'active':''} aria-pressed={recordsView==='followups'} onClick={()=>setRecordsView('followups')}>Follow-ups <span>{students.filter(s=>s.stage!=='Lost'&&s.followUp).length}</span></button></nav>{recordsView==='enquiries'?<Enquiries students={data.students} data={data} walkIns={data.walkIns} openWalk={openWalk} search={search} setSearch={setSearch} stage={stage} setStage={setStageFilter} source={source} setSource={setSourceFilter} preset={enquiryPreset} open={openEdit} follow={follow} onStage={setStage} onMerge={mergeLeads}/>:<Followups students={students} data={data} recordCall={follow} open={openEdit} selectedGroup={followupSection} setSelectedGroup={setFollowupSection}/>}</>}{page==='Capacity Planning'&&<CapacityScreen data={data} update={update}/>}</div>
+ if(!backendReady)return <BackendGate onLogin={submitSharedCode} busy={authBusy} error={authError} progress={migrationProgress}/>; return <AppShell page={page} setPage={setPage} onOpenRecords={openRecords} year={data.settings.year} years={data.academicYears||[]} onYearChange={value=>update(d=>{d.settings.year=value})} mobileNav={mobileNav} setMobileNav={setMobileNav} saveStatus={saveStatus} onAddEnquiry={()=>document.dispatchEvent(new Event('open-enquiry'))} onSignOut={signOut} overlays={<AppOverlays notice={notice} setNotice={setNotice} walk={walk} setWalk={setWalk} walkDraft={walkDraft} setWalkDraft={setWalkDraft} process={process} students={students} match={match} setMatch={setMatch} family={family} edit={edit} draft={draft} setDraft={setDraft} data={data} saveEdit={saveEdit} setEdit={setEdit} stageDraft={stageDraft} setStageDraft={setStageDraft} saveStageChange={saveStageChange} followModal={followModal} setFollowModal={setFollowModal} followDraft={followDraft} setFollowDraft={setFollowDraft} followCallLost={followCallLost} stageOptions={stageOptions} saveFollow={saveFollow} openEdit={openEdit} openWalk={openWalk} tomorrowDate={tomorrowDate}/>}><div className="content">{page==='New Enquiry'&&<div className="enquiry-fullscreen"><EnquiryWizard form={form} setForm={changeEnquiryForm} save={submitEnquiry} saving={enquirySaving} close={closeForms} errors={enquiryErrors} clearErrors={()=>setEnquiryErrors({})} academicYear={data.settings.year} heardSources={data.settings.heardSources||HEARD_SOURCES}/></div>}{page==='Dashboard'&&<Dashboard data={data} filtered={dashboardFiltered} filters={filters} setFilters={setFilters} openEnquiries={openEnquiries} openFollowups={openFollowups} setPage={setPage}/ >}{page==='Enquiries & Follow-ups'&&<Enquiries students={data.students} data={data} walkIns={data.walkIns} openWalk={openWalk} search={search} setSearch={setSearch} stage={stage} setStage={setStageFilter} source={source} setSource={setSourceFilter} preset={enquiryPreset} open={openEdit} follow={follow} onStage={setStage} onMerge={mergeLeads}/>}{page==='Capacity Planning'&&<CapacityScreen data={data} update={update}/>}</div>
 </AppShell>
 }
