@@ -312,6 +312,10 @@ input::placeholder,textarea::placeholder{color:#857b80}
  .journal-add-button,.journal-signout{padding-inline:10px}
 }
 .journal-main{padding-top:20px!important}
+.family-history-details{border:1px solid var(--j-line);background:var(--j-paper-soft,#fbf8f1);padding:12px 14px;margin-top:12px}
+.family-history-details>summary{cursor:pointer;color:var(--j-plum);font-weight:700;min-height:30px}
+.family-history-details>summary span{margin-left:8px;color:var(--j-muted);font-weight:400}
+.family-history-details[open]>summary{margin-bottom:10px}
 .dob-age-readout{display:block;margin-top:5px;color:var(--j-muted);font-size:11px;line-height:1.45}.dob-age-readout b{color:var(--j-green)}
 .document-checklist{margin:10px 0 14px;padding:14px;border:1px solid var(--j-line);background:#fbf8f1}.document-checklist>header{display:grid;gap:3px;margin-bottom:9px}.document-checklist>header strong{color:var(--j-plum);font-size:14px}.document-checklist>header span{color:var(--j-muted);font-size:11px}.document-checklist-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px}.document-check-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:5px 0;border-bottom:1px solid var(--j-line)}.document-check-item label{display:flex;align-items:center;gap:8px;color:var(--j-plum);font-size:12px}.document-check-item input{width:17px;height:17px;accent-color:var(--j-green)}.document-check-item small{color:var(--j-muted)}.document-not-applicable{flex:none!important;color:var(--j-muted)!important;font-size:10px!important}.document-not-applicable input{width:15px;height:15px}.call-history{margin:14px 0 2px!important;padding-left:0!important;border-left:0!important;display:flex;flex-direction:column}.latest-history-entry{order:99;border-color:#a8c8a8!important;background:var(--j-green-bg)!important}.followup-form .student-history-entry{padding:12px 14px}.followup-form .latest-history-entry p{font-size:14px;font-weight:600}
 @media(max-width:760px){.document-checklist-items{grid-template-columns:1fr}.document-check-item{align-items:flex-start}.document-check-item label{line-height:1.35}.call-history{gap:8px}}

@@ -65,7 +65,7 @@ export default function App(){
  useEffect(()=>{if(page!=='New Enquiry'||!enquiryDirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[page,enquiryDirty])
  const changeEnquiryForm=value=>{setForm(value);setEnquiryErrors({})}
  const update=fn=>setData(prev=>syncCapacityAdmissions(dataService.update(prev,fn))),family=s=>data.families.find(f=>f.id===s.familyId)||{},students=data.students
- async function persistRecordMutation(mutate,operationKey){if(recordSaveBusyRef.current)return false;const pending=pendingWriteRef.current;if(pending&&pending.key!==operationKey){setNotice('A previous save needs to finish first. Retry that same action or reload the page before making another change.');return false}recordSaveBusyRef.current=true;setSaveStatus('saving');try{const next=pending?.nextData||syncCapacityAdmissions(dataService.update(data,mutate));pendingWriteRef.current={key:operationKey,nextData:next};skipNextEffectSaveRef.current=true;setData(next);await dataService.save(next);pendingWriteRef.current=null;setSaveStatus('saved');return true}catch(error){setSaveStatus('error');setNotice(error.message||'Could not save this change. Please try again.');return false}finally{recordSaveBusyRef.current=false}}
+ async function persistRecordMutation(mutate,operationKey,onOptimistic){if(recordSaveBusyRef.current)return false;const pending=pendingWriteRef.current;if(pending&&pending.key!==operationKey){setNotice('A previous save needs to finish first. Retry that same action or reload the page before making another change.');return false}recordSaveBusyRef.current=true;setSaveStatus('saving');try{const next=pending?.nextData||syncCapacityAdmissions(dataService.update(data,mutate));pendingWriteRef.current={key:operationKey,nextData:next};skipNextEffectSaveRef.current=true;setData(next);onOptimistic?.();await dataService.save(next);pendingWriteRef.current=null;setSaveStatus('saved');return true}catch(error){setSaveStatus('error');setNotice(error.message||'Could not save this change. Please try again.');return false}finally{recordSaveBusyRef.current=false}}
  function closeForms(){if(enquiryDirty&&!window.confirm('Discard this enquiry? Your unsaved details will be lost.'))return;setPage('Dashboard');setEnquiryErrors({});setForm(emptyEnquiryForm())}
  const filtered=useMemo(()=>students.filter(s=>{return(!filters.from||s.created>=filters.from)&&(!filters.to||s.created<=filters.to)&&(!filters.board||normalizeBoard(s.board)===normalizeBoard(filters.board))&&(!filters.grade||s.grade===filters.grade)&&(!filters.group||s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(filters.group)))&&(!stage||s.stage===stage)&&(!source||s.source===source)&&(!search||matchesStudentSearch(s,family(s),search))}),[students,data.families,filters,stage,source,search])
  const dashboardFiltered=useMemo(()=>students.filter(s=>{return(!filters.from||s.created>=filters.from)&&(!filters.to||s.created<=filters.to)&&(!filters.board||normalizeBoard(s.board)===normalizeBoard(filters.board))&&(!filters.grade||s.grade===filters.grade)&&(!filters.group||s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(filters.group)))}),[students,filters])
@@ -141,7 +141,7 @@ export default function App(){
   }
   setNotice('Choose a stage from the list.')
  }
- async function commitStageChange(change){
+ async function commitStageChange(change,onOptimistic){
   const {student:s,to}=change,reason=change.lossReason,detail=String(change.lossReasonDetail||'').trim(),remarks=String(change.remarks||'').trim()
   const outcomes={'Walk-in Positive':'Positive','Walk-in Pending':'Pending','Walk-in Negative':'Negative','Walk-in Fees Concern':'Fees Concern','Walk-in Other Issue':'Other Issue','Walk-in Negative - Not Interested':'Negative - Not Interested','Walk-in Negative - Fees Concern':'Negative - Fees Concern','Walk-in Negative - Long Distance Concern':'Negative - Long Distance Concern','Walk-in Negative - Other Reason':'Negative - Other Reason'}
   const outcome=outcomes[to]||''
@@ -151,8 +151,9 @@ export default function App(){
   if(lost&&reason==='Others'&&!detail)return setNotice('Explain the other loss reason.')
   if(!remarks)return setNotice('A remark is required for this stage.')
   if(!lost&&!complete&&(!change.followUp||change.followUp<=today()))return setNotice('Choose a future follow-up date.')
+  const directDocumentsPending=to==='Documents Pending'&&!isAdmissionStage(s.stage)&&s.stage!=='Lost'&&s.stage!=='All Done'
   if(isAdmissionStage(to)){
-   const allowed=to==='Admission Form Taken'?['Walk-in Positive','Positive'].includes(s.stage):ADMISSION_STAGES[ADMISSION_STAGES.indexOf(to)-1]===s.stage
+   const allowed=directDocumentsPending|| (to==='Admission Form Taken'?['Walk-in Positive','Positive'].includes(s.stage):ADMISSION_STAGES[ADMISSION_STAGES.indexOf(to)-1]===s.stage)
    if(!allowed)return setNotice('Move through admission stages in order, starting with Form Taken after a positive visit.')
    if(!capacityLocation(s.board,s.grade))return setNotice('Choose a valid board and class before recording admission.')
   }
@@ -168,24 +169,24 @@ export default function App(){
    if(to==='Documents Pending')r.documentChecklist=change.documentChecklist||r.documentChecklist||emptyDocumentChecklist()
    r.history=[...(r.history||[]),{date:today(),createdAt:new Date().toISOString(),text:`${outcome?`Walk-in: ${outcome}; `:''}${lost?`Marked Lost - ${reason}${detail?`: ${detail}`:''}`:`${to}${change.followUp?` - next follow-up ${change.followUp}`:''}`}; ${remarks}`}]
    if(!lost){d.followUps||=[];d.followUps.push({id:createId('FUP'),studentId:r.id,familyId:r.familyId,date:today(),completedAt:new Date().toISOString(),remarks,previousRemarks,nextFollowUp:r.followUp||''})}
-   if(to==='Admission Form Taken'){d.admissions||=[];if(!d.admissions.some(a=>a.studentId===r.id&&String(a.academicYear||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')===String(d.settings.year||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')))d.admissions.push({id:createId('ADM'),studentId:r.id,familyId:r.familyId,academicYear:d.settings.year,confirmedAt:new Date().toISOString()})}
+   if(to==='Admission Form Taken'||(to==='Documents Pending'&&directDocumentsPending)){d.admissions||=[];if(!d.admissions.some(a=>a.studentId===r.id&&String(a.academicYear||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')===String(d.settings.year||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')))d.admissions.push({id:createId('ADM'),studentId:r.id,familyId:r.familyId,academicYear:d.settings.year,confirmedAt:new Date().toISOString()})}
    if(outcome){
     const familyRecord=d.families.find(x=>x.id===r.familyId)||{}
     let wi=r.walkInId&&d.walkIns.find(x=>x.id===r.walkInId)
     if(!wi){const id=createId('WI');wi={id,familyId:r.familyId,parentMobile:familyRecord.mobile||'',secondaryMobile:familyRecord.mobile2||'',children:[{name:r.name,grade:r.grade,board:r.board}],heard:r.heard||familyRecord.heard||[],referrer:'',submitted:today(),status:'created',studentIds:[r.id]};d.walkIns.unshift(wi);r.walkInId=id;r.walkInIds=[...new Set([...(r.walkInIds||[]),id])];d.walkInMappings||=[];d.walkInMappings.push({id:createId('WIM'),walkInId:id,studentId:r.id,familyId:r.familyId,createdAt:new Date().toISOString()})}
     Object.assign(wi,{outcome,remarks,followUp:r.followUp,status:'created'})
    }
-  },`stage:${s.id}:${to}:${remarks}:${change.followUp||''}:${reason||''}:${detail}`)
+  },`stage:${s.id}:${to}:${remarks}:${change.followUp||''}:${reason||''}:${detail}`,onOptimistic)
   if(!saved)return
-  setStageDraft(null);setFollowModal(null);setNotice(`${s.name}: ${lost?'Lost Admission':to} saved.`)
+  setStageDraft(null);setFollowModal(null);setNotice(`${s.name}: ${lost?'Lost Admission':to} saved.`);return true
  }
  async function saveStageChange(e){e.preventDefault();if(stageDraft)await commitStageChange(stageDraft)}
- function follow(s){setFollowModal(s);setFollowDraft({to:s.stage,remarks:'',nextFollowUp:'',lossReason:s.lossReason||'',lossReasonDetail:s.lossReasonDetail||''})}
+ function follow(s){setFollowModal(s);setFollowDraft({to:s.stage,remarks:'',nextFollowUp:'',lossReason:s.lossReason||'',lossReasonDetail:s.lossReasonDetail||'',documentChecklist:s.documentChecklist||emptyDocumentChecklist()})}
  async function saveFollow(e){e.preventDefault();const remarks=followDraft.remarks.trim(),nextFollowUp=followDraft.nextFollowUp,to=followDraft.to||followModal.stage
   if(!remarks)return setNotice('A remark is required.')
-  if(to!==followModal.stage)return await commitStageChange({student:followModal,to,followUp:nextFollowUp,remarks,lossReason:followDraft.lossReason,lossReasonDetail:followDraft.lossReasonDetail})
+  if(to!==followModal.stage){const previous=followModal,saved=await commitStageChange({student:followModal,to,followUp:nextFollowUp,remarks,lossReason:followDraft.lossReason,lossReasonDetail:followDraft.lossReasonDetail,documentChecklist:followDraft.documentChecklist},()=>setFollowModal(null));if(!saved)setFollowModal(previous);return}
   if(!nextFollowUp||nextFollowUp<=today())return setNotice('Choose a date after today.')
-  const completedAt=new Date().toISOString(),saved=await persistRecordMutation(d=>{const r=d.students.find(x=>x.id===followModal.id);if(!r)return;const entry={id:createId('FUP'),date:today(),completedAt,remarks,previousRemarks:r.remarks||'',nextFollowUp};r.remarks=remarks;r.followUp=nextFollowUp;d.followUps||=[];d.followUps.push({...entry,studentId:r.id,familyId:r.familyId})},`follow:${followModal.id}:${remarks}:${nextFollowUp}`);if(!saved)return;setFollowModal(null);setNotice('Call recorded and next follow-up scheduled.')}
+  const previous=followModal,completedAt=new Date().toISOString(),saved=await persistRecordMutation(d=>{const r=d.students.find(x=>x.id===previous.id);if(!r)return;const entry={id:createId('FUP'),date:today(),completedAt,remarks,previousRemarks:r.remarks||'',nextFollowUp};r.remarks=remarks;r.followUp=nextFollowUp;if(to==='Documents Pending')r.documentChecklist=followDraft.documentChecklist||r.documentChecklist||emptyDocumentChecklist();r.history=[...(r.history||[]),{date:today(),createdAt:completedAt,text:`Call recorded; next follow-up ${nextFollowUp}; ${remarks}`}];d.followUps||=[];d.followUps.push({...entry,studentId:r.id,familyId:r.familyId})},`follow:${previous.id}:${remarks}:${nextFollowUp}`,()=>setFollowModal(null));if(!saved){setFollowModal(previous);return}setNotice('Call recorded and saved.')}
  async function mergeLeads(ids){
   if(ids.length!==2)return false
   const [first,second]=ids.map(id=>data.students.find(student=>student.id===id))
