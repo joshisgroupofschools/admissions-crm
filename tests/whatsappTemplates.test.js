@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createWhatsAppDraft} from '../src/whatsappTemplates.js'
+import {STAGES} from '../src/data.js'
 
 const family={parent:'Anita Joshi',mobile:'9876543210'}
 const students=[{name:'Aarav Joshi',grade:'Grade 2',board:'SSC'}]
@@ -31,6 +32,18 @@ test('contact and admission stage drafts carry the counsellor-entered follow-up 
   assert.match(draft.message,/11\/12\/2026/,`${stage} should use the entered date`)
   assert.match(draft.message,/Joshi's Vidyaniketan/,`${stage} should name the school`)
  }
+})
+
+test('every current and legacy CRM stage has a school message and applicable follow-up date',()=>{
+ const noFollowUp=['Walk-in Negative','Walk-in Negative - Not Interested','Lost','All Done']
+ for(const stage of STAGES){
+  const draft=createWhatsAppDraft({family,students,stage,followUp:'2026-12-12',documentChecklist:{received:[],notApplicable:[]}})
+  assert.match(draft.message,/Joshi's Vidyaniketan/,`${stage} should name the school`)
+  assert.match(draft.message,/Warm regards/,`${stage} should have the school sign-off`)
+  if(!noFollowUp.includes(stage))assert.match(draft.message,/12\/12\/2026/,`${stage} should include the entered follow-up date`)
+ }
+ const legacyNegative=createWhatsAppDraft({family,students,stage:'Walk-in Negative'})
+ assert.match(legacyNegative.message,/We respect your decision/)
 })
 
 test('final admission draft welcomes the family and stages do not include internal remarks',()=>{
