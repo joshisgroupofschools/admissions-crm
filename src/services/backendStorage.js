@@ -200,7 +200,9 @@ async function syncSnapshot(nextData){
   const byId=table=>new Map((current[table]||[]).map(record=>[record.id,record]))
   const remoteRows=backendContext.records
   const order=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
-  for(const table of order){
+  const updates=[]
+  let createError=null
+  try{for(const table of order){
     const oldById=byId(table),newRows=desired[table]||[]
     const pendingCreates=[]
     for(const record of newRows){
@@ -217,8 +219,14 @@ async function syncSnapshot(nextData){
       if(same)continue
       if(!old)throw new Error(`The shared ${table} record ${record.id} changed on another device. Refresh before saving.`)
       const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
-      const saved=await backendApi.update(token,table,record.id,Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id')),version,`live-update-${table}-${record.id}-${newIdempotencyKey()}`)
-      versions.set(`${table}|${record.id}`,Number(saved.item?.version||version+1));remoteRows.set(`${table}|${record.id}`,saved.item)
+      // Updates target records that already exist, so they can overlap with
+      // independent table writes. The server's LockService still serializes
+      // sheet mutations; overlapping requests avoid paying a full browser
+      // network round trip for every table one after another.
+      updates.push((async()=>{
+        const saved=await backendApi.update(token,table,record.id,Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id')),version,`live-update-${table}-${record.id}-${newIdempotencyKey()}`)
+        versions.set(`${table}|${record.id}`,Number(saved.item?.version||version+1));remoteRows.set(`${table}|${record.id}`,saved.item)
+      })())
     }
     for(let index=0;index<pendingCreates.length;index+=10){
       const batch=pendingCreates.slice(index,index+10)
@@ -226,7 +234,11 @@ async function syncSnapshot(nextData){
       if(!Array.isArray(saved.items)||saved.items.length!==batch.length)throw new Error(`The shared database returned an incomplete ${table} save.`)
       for(const item of saved.items){const key=`${table}|${item.id}`;versions.set(key,Number(item.version||1));remoteRows.set(key,item);initialRemoteIds.add(key)}
     }
-  }
+  }}catch(error){createError=error}
+  const updateResults=await Promise.allSettled(updates)
+  if(createError)throw createError
+  const failedUpdate=updateResults.find(result=>result.status==='rejected')
+  if(failedUpdate)throw failedUpdate.reason
   const deletable=['RetentionHistory','PromotionHistory','WalkInLinks','WalkInChildren','FollowUps','Admissions','Retention','Students','WalkIns','Families','CapacityPlan']
   for(const table of deletable){
     const keep=new Set((desired[table]||[]).map(record=>record.id))
