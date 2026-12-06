@@ -3,12 +3,13 @@ import {useState} from 'react'
 import {ADMISSION_DOCUMENTS,ADMISSION_STAGES,BOARDS,CLASSES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,emptyDocumentChecklist,groupFor,isAdmissionStage,normalizeBoard} from './data'
 import {fmtDate,classLabel} from './helpers'
 import {ageOn,displayDob,maskDobInput,toISODate} from './date.js'
+import {historyEventDate} from './historyDates.js'
 
 function studentHistoryEntries(student,draft,data,scope='student'){
  if(!student)return[]
  const familyId=draft.familyId||student.familyId,items=[]
  const add=(key,date,type,detail,related='')=>items.push({key,date,type,detail,related})
- const historyDate=entry=>entry.createdAt||entry.date||''
+ const historyDate=entry=>historyEventDate(entry,['createdAt'])
  if(scope==='student'){
   for(const h of student.history||[]){
    const text=h.text||'Student record updated',date=historyDate(h)
@@ -20,7 +21,7 @@ function studentHistoryEntries(student,draft,data,scope='student'){
    if(f.studentId!==student.id)continue
    const matchingStage=(student.history||[]).some(h=>String(h.date||'').slice(0,10)===String(f.date||f.completedAt||'').slice(0,10)&&f.remarks&&String(h.text||'').toLowerCase().includes(String(f.remarks).toLowerCase()))
    if(matchingStage)continue
-   add('call-'+(f.id||items.length),f.completedAt||f.date,'Call / follow-up',(f.remarks||'Call recorded')+(f.previousRemarks?' - Previous note: '+f.previousRemarks:'')+(f.nextFollowUp?' - Next follow-up: '+fmtDate(f.nextFollowUp):''))
+   add('call-'+(f.id||items.length),historyEventDate(f,['completedAt']),'Call / follow-up',(f.remarks||'Call recorded')+(f.previousRemarks?' - Previous note: '+f.previousRemarks:'')+(f.nextFollowUp?' - Next follow-up: '+fmtDate(f.nextFollowUp):''))
   }
   for(const a of data.admissions||[])if(a.studentId===student.id)add('admission-'+a.id,a.confirmedAt||a.createdAt||a.date,'Admission','Admission started for '+(a.academicYear||'the academic year')+(a.admissionNumber?' - Admission number '+a.admissionNumber:''))
   for(const h of data.retentionHistory||[])if(h.studentId===student.id)add('retention-'+h.id,h.eventDate||h.date||h.createdAt,'Retention',(h.eventType||h.type||'Status changed')+(h.fromStatus||h.from?' - '+(h.fromStatus||h.from)+' - '+(h.toStatus||h.to):'')+(h.remarks?' - '+h.remarks:''))
