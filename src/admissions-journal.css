@@ -356,3 +356,17 @@ input::placeholder,textarea::placeholder{color:#857b80}
  .dashboard-command .dashboard-metric>small{max-width:110px;font-size:11px!important}
  .dashboard-command .dashboard-mini-rates{margin-bottom:20px}
 }
+
+/* Final responsive pass: keep full-page forms and record filters within the viewport. */
+.enquiry-fullscreen{z-index:1000;padding:0;overflow:auto;overscroll-behavior:contain}
+.enquiry-fullscreen .enquiry-page,.enquiry-fullscreen .enquiry-wizard,.enquiry-fullscreen .enquiry-form-card{width:100%;max-width:none;min-height:100dvh;border-radius:0}
+.enquiries-filter-panel{min-width:0;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+.enquiries-filter-panel>*{min-width:0;max-width:100%}
+.enquiries-filter-panel input,.enquiries-filter-panel select,.enquiry-advanced-filters input,.enquiry-advanced-filters select{width:100%;min-width:0;max-width:100%}
+.enquiry-advanced-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.enquiry-record-list,.enquiry-record-card,.enquiry-record-fields,.enquiry-record-fields>*{min-width:0}
+.enquiry-record-fields strong,.enquiry-record-person strong,.enquiry-record-stage select{overflow-wrap:anywhere;word-break:break-word}
+.enquiry-fullscreen :is(input,select,textarea,button){max-width:100%}
+@media(max-width:1050px){.enquiries-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.enquiries-filter-panel .enquiry-search{grid-column:1/-1}.enquiry-advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.enquiry-fullscreen{inset:0;width:100vw;height:100dvh}.enquiry-fullscreen .enquiry-page,.enquiry-fullscreen .enquiry-wizard,.enquiry-fullscreen .enquiry-form-card{padding-inline:14px}.enquiries-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.enquiries-filter-panel .enquiry-search,.enquiries-filter-panel .enquiry-more-filters,.enquiries-filter-panel .enquiry-clear-filters,.enquiries-filter-panel .toolbar-count{grid-column:1/-1}.enquiry-advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.enquiry-record-card{overflow:hidden}.enquiry-record-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.enquiries-filter-panel,.enquiry-advanced-filters{grid-template-columns:minmax(0,1fr)}.enquiries-filter-panel .quick-stage-filter,.enquiries-filter-panel .quick-sort-filter,.enquiries-filter-panel .quick-follow-filter{grid-column:1/-1}.enquiry-record-fields{grid-template-columns:minmax(0,1fr)}.enquiry-fullscreen .enquiry-page,.enquiry-fullscreen .enquiry-wizard,.enquiry-fullscreen .enquiry-form-card{padding-inline:10px}}
