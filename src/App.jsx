@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {ADMISSION_STAGES,BOARDS,CLASSES,CONTACT_STAGES,HEARD_SOURCES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,WALK_IN_STAGES,emptyDocumentChecklist,hasCompleteDocuments,formalitiesStage,groupFor,makeInitialData,normalizeBoard,normalizeGroupName,localDateISO,todayISO,isAdmissionStage} from './data'
+import {ADMISSION_STAGES,BOARDS,CLASSES,CONTACT_STAGES,HEARD_SOURCES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,WALK_IN_STAGES,WALKIN_LOST_STAGES,emptyDocumentChecklist,hasCompleteDocuments,formalitiesStage,groupFor,makeInitialData,normalizeBoard,normalizeGroupName,localDateISO,todayISO,isAdmissionStage} from './data'
 import {getInitial,classLabel} from './helpers'
 import {normalizeMobile} from './mobile'
 import {mergedStudentStage} from './merge'
@@ -20,7 +20,6 @@ import {Enquiries,stageOptions} from './Records'
 const today=()=>todayISO()
 const tomorrowDate=()=>{const date=new Date(`${todayISO()}T12:00:00`);date.setDate(date.getDate()+1);return todayISO(date)}
 const matchesStudentSearch=(s,f,query)=>[s.name,s.id,s.admissionNumber,s.grade,s.board,s.source,s.walkInId,s.dateOfBirth,s.previousSchool,f?.parent,f?.fatherName,f?.mobile,f?.mobile2,...(f?.alternateMobiles||[])].join(' ').toLowerCase().includes(query.trim().toLowerCase())
-const WALKIN_LOST_STAGES=['Lost','Walk-in Negative - Not Interested','Walk-in Negative','Walk-in Fees Concern','Walk-in Other Issue']
 const walkInStageFor=outcome=>({'Positive':'Walk-in Positive','Negative':'Lost','Negative - Not Interested':'Lost','Negative - Fees Concern':'Walk-in Negative - Fees Concern','Negative - Long Distance Concern':'Walk-in Negative - Long Distance Concern','Negative - Other Reason':'Walk-in Negative - Other Reason','Fees Concern':'Walk-in Fees Concern','Other Issue':'Walk-in Other Issue','Pending':'Walk-in Pending'}[outcome]||'Walk-in Pending')
 const walkInLossReason=outcome=>outcome==='Negative'||outcome==='Negative - Not Interested'?'Not Interested':outcome==='Negative - Fees Concern'?'Fees Concern':outcome==='Negative - Long Distance Concern'?'Distance Concern':outcome==='Negative - Other Reason'?'Others':''
 const emptyEnquiryForm=()=>({parent:'',occupation:'',mobile:'',mobile2:'',reasonForChoosing:'',source:'Call',heard:[],followUp:'',remarks:'',children:[{}]})

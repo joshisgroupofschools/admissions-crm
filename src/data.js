@@ -6,6 +6,7 @@ export const CLASSES=['PG','Nursery','LKG','UKG','E.Jr','E.Sr',...Array.from({le
 export const CONTACT_STAGES=['Contacted - Seems Positive','Contacted - Seems Negative','Contacted - Undecided','Contacted - Not Answering','Not Contacted']
 export const WALK_IN_STAGES=['Walk-in Positive','Walk-in Negative - Not Interested','Walk-in Negative - Fees Concern','Walk-in Negative - Long Distance Concern','Walk-in Negative - Other Reason']
 export const LEGACY_WALK_IN_STAGES=['Walk-in Pending','Walk-in Negative','Walk-in Fees Concern','Walk-in Other Issue']
+export const WALKIN_LOST_STAGES=['Lost','Walk-in Negative - Not Interested','Walk-in Negative','Walk-in Fees Concern','Walk-in Other Issue']
 export const STAGES=['New Lead',...CONTACT_STAGES,'Positive',...WALK_IN_STAGES,...LEGACY_WALK_IN_STAGES,'Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done','Lost']
 export const ADMISSION_STAGES=['Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done']
 export const WALK_IN_OUTCOMES=['Positive','Negative - Not Interested','Negative - Fees Concern','Negative - Long Distance Concern','Negative - Other Reason','Pending','Negative','Fees Concern','Other Issue']

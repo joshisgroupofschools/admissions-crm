@@ -1,6 +1,6 @@
 import {Check, X} from 'lucide-react'
 import {useState} from 'react'
-import {ADMISSION_DOCUMENTS,ADMISSION_STAGES,BOARDS,CLASSES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,emptyDocumentChecklist,groupFor,isAdmissionStage,normalizeBoard} from './data'
+import {ADMISSION_DOCUMENTS,ADMISSION_STAGES,BOARDS,CLASSES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,WALKIN_LOST_STAGES,emptyDocumentChecklist,groupFor,isAdmissionStage,normalizeBoard} from './data'
 import {fmtDate,classLabel} from './helpers'
 import {ageOn,displayDob,maskDobInput,toISODate} from './date.js'
 import {historyEventDate} from './historyDates.js'
