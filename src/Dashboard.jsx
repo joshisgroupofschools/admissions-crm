@@ -78,9 +78,6 @@ export function Dashboard({data,filtered,filters,setFilters,openEnquiries,openFo
  const rowMatchesClass=(group,row)=>{if(!filters.grade)return true;if(/^Grade (\d+)$/.test(filters.grade))return row.name===`${group.board} ${filters.grade.match(/\d+$/)[0]}`;if(group.id==='ssc-kg'&&row.name==='LKG')return['LKG','E.Jr'].includes(filters.grade);if(group.id==='ssc-kg'&&row.name==='UKG')return['UKG','E.Sr'].includes(filters.grade);if(group.id==='eurokids'&&row.name==='E.Jr')return['LKG','E.Jr'].includes(filters.grade);if(group.id==='eurokids'&&row.name==='E.Sr')return['UKG','E.Sr'].includes(filters.grade);return row.name===filters.grade}
  const annualRows=annualGroups.flatMap(name=>{const group=CAPACITY_GROUPS.find(x=>x.name===name);return group?capacityRows(data,group.id).filter(row=>rowMatchesClass(group,row)):[]})
  const annualAdmissionsYet=annualRows.reduce((sum,row)=>sum+Number(row.admissionsYet||0),0)
- const capacityTarget=annualRows.reduce((sum,row)=>sum+Number(row.admissionsNeeded||0),0)
- const capacityReceived=annualRows.reduce((sum,row)=>sum+Number(row.admissionsGot||0),0)
- const achievement=ratio(capacityReceived,capacityTarget)
  const filterInitial={from:'',to:'',board:'',grade:'',group:''}
  const sourceRecords=src=>filtered.filter(s=>heardBy(s,data.families).includes(src))
  const channelRecords=channel=>filtered.filter(s=>(s.source||'')===channel)
@@ -106,7 +103,6 @@ export function Dashboard({data,filtered,filters,setFilters,openEnquiries,openFo
    <MetricButton icon={ArrowDownRight} label="Closed as lost" value={lost.length} sub="Families who chose not to proceed" onClick={()=>openEnquiries({title:'Closed as lost',stage:'Lost',recordIds:lost.map(student=>student.id)})} tone="red"/>
   </div></section>
 
-  <section className="dashboard-target"><div><b>Progress toward the school goal</b><span>{money(capacityReceived)} of {money(capacityTarget)} admissions received</span></div><strong>{achievement}%</strong><Progress value={achievement}/></section>
   <div className="dashboard-mini-rates"><span>Enquiry → walk-in <b>{rates.enquiryWalkin}%</b></span><span>Walk-in → admission <b>{rates.walkinAdmission}%</b></span><span>Overall admission conversion <b>{rates.overall}%</b></span></div>
 
   <section className="dashboard-pipeline"><div className="dashboard-section-heading"><h2>The admission journey</h2><span>Follow each family from form to completion.</span></div><div className="dashboard-pipeline-stages">{formalBuckets.map((bucket,i)=><button key={bucket.title} onClick={()=>openEnquiries({title:bucket.title,stage:bucket.title,recordIds:bucket.records.map(student=>student.id)})}><span className="dashboard-pipeline-step">{i+1}</span><span className="dashboard-pipeline-stage-title">{bucket.title}</span><b>{money(bucket.records.length)}</b></button>)}</div></section>
