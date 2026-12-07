@@ -214,11 +214,11 @@
  .capacity-mobile-class-list{display:grid;gap:10px}
  .capacity-mobile-class-card{min-width:0;padding:12px;border:1px solid #e8d9c0;border-radius:11px;background:#fffdfa;box-shadow:0 2px 7px rgba(70,46,24,.04)}
  .capacity-mobile-class-title,.capacity-mobile-class-card h3{display:flex;width:100%;align-items:center;justify-content:space-between;margin:0 0 8px;padding:0 0 8px;border:0;border-bottom:1px solid #eee5d9;background:transparent;color:#7a2e2e;text-align:left;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2}
- .capacity-mobile-class-title span{font-size:10px;font-weight:600;color:#8b6b4d}
+ .capacity-mobile-class-title span{font-size:12px;font-weight:600;color:#8b6b4d}
  .capacity-mobile-class-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- .capacity-mobile-metric{display:flex;min-width:0;min-height:49px;flex-direction:column;justify-content:center;gap:3px;padding:7px 8px;border-radius:7px;background:#fff8e9;color:#594632}
- .capacity-mobile-metric span{font-size:10px;line-height:1.2;color:#78654f}
- .capacity-mobile-metric strong{font-size:14px;line-height:1.15;font-weight:700;color:#493821}
+ .capacity-mobile-metric{display:flex;min-width:0;min-height:52px;flex-direction:column;justify-content:center;gap:3px;padding:7px 8px;border-radius:7px;background:#fff8e9;color:#594632}
+ .capacity-mobile-metric span{font-size:12px;line-height:1.2;color:#78654f}
+ .capacity-mobile-metric strong{font-size:16px;line-height:1.15;font-weight:700;color:#493821}
  .capacity-mobile-metric.negative{background:#fff1ed}
  .capacity-mobile-metric.negative strong{color:#bd4438}
  .capacity-mobile-metric.positive,.capacity-mobile-metric.class-positive{background:#eff7ef}
