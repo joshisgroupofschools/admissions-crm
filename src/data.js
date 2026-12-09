@@ -30,6 +30,8 @@ export const isAdmissionStage=stage=>ADMISSION_STAGES.includes(stage)
 
 export function normalizeBoard(board){const value=String(board||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-');if(value==='eurokids'||value==='euro kids')return'EuroKids';if(value==='ssc')return'SSC';if(value==='cbse')return'CBSE';if(value==='not yet decided'||!value)return'Not Yet Decided';return board}
 export function normalizeGroupName(group){return String(group||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ').trim().toLowerCase()}
+export function boardIdentity(board,groups=[]){if(normalizeBoard(board)!=='Other Schools')return normalizeBoard(board);const group=Array.isArray(groups)?groups[0]:groups;return group?String(group).toUpperCase():'Other Schools'}
+export function studentMatchesBoard(student,selected){if(!selected)return true;const name=String(selected).trim().toUpperCase();if(name==='KAKATIYA SCHOOL'||name==='SRI GAYATRI SCHOOL')return normalizeBoard(student.board)==='Other Schools'&&(student.groups||[]).some(group=>normalizeGroupName(group)===normalizeGroupName(name));return normalizeBoard(student.board)===normalizeBoard(selected)}
 export function groupFor(board,grade,selectedGroup=''){
  board=normalizeBoard(board)
  if(board==='Not Yet Decided')return[]

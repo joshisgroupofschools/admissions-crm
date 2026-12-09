@@ -51,14 +51,14 @@ const metricValue=(values,key)=>Number(values[key]||0)
 const signed=(values,key,sign)=>sign==='minus'?minus(metricValue(values,key)):sign==='plus'?(metricValue(values,key)===0?'0':`+${money(metricValue(values,key))}`):money(metricValue(values,key))
 
 export function CapacityScreen({data,update}){
- const groups=capacityGroupsFor(data),boards=[...new Set(groups.map(group=>group.board))],scopes=[{id:'ALL',label:'All boards',type:'all'},{id:'GROUPS',label:'All groups',type:'groups'},...groups.map(group=>({id:group.id,label:group.name,type:'group'}))]
+ const groups=capacityGroupsFor(data),boards=[...new Set(groups.flatMap(group=>group.board==='Other Schools'?[group.name.toUpperCase()]:[group.board]))],scopes=[{id:'ALL',label:'All boards',type:'all'},{id:'GROUPS',label:'All groups',type:'groups'},...groups.map(group=>({id:group.id,label:group.name,type:'group'}))]
  const [scope,setScope]=useState('GROUPS')
  const [groupId,setGroupId]=useState('')
  const [selected,setSelected]=useState(null)
  const [showFull,setShowFull]=useState(false)
  const matrixWrap=useRef(null)
  useEffect(()=>{if(matrixWrap.current)matrixWrap.current.scrollLeft=0;setShowFull(false)},[scope])
- const boardTotals=Object.fromEntries(boards.map(name=>[name,boardCapacity(data,name)]))
+ const boardTotals=Object.fromEntries(boards.map(name=>{const schoolGroup=groups.find(group=>group.board==='Other Schools'&&group.name.toUpperCase()===name);return[name,schoolGroup?groupCapacity(data,schoolGroup.id):boardCapacity(data,name)]}))
  const groupTotals=groups.map(group=>({...groupCapacity(data,group.id),group}))
  const groupGrandTotal=groupScopeTotals(data)
  const boardGrandTotal=sumGroups(Object.values(boardTotals))

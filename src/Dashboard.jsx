@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react'
 import {ArrowDownRight,CalendarDays,CalendarRange,CheckCircle2,ChevronRight,ClipboardCheck,Clock3,GraduationCap,Target,Users} from 'lucide-react'
-import {BOARDS,CLASSES,FORMALITY_STAGES,GROUPS,HEARD_SOURCES,SOURCES,formalitiesStage,normalizeBoard,normalizeGroupName,isAdmissionStage} from './data'
+import {BOARDS,CLASSES,FORMALITY_STAGES,GROUPS,HEARD_SOURCES,SOURCES,formalitiesStage,normalizeBoard,normalizeGroupName,isAdmissionStage,studentMatchesBoard} from './data'
 import {localDateISO} from './data'
 import {capacityByGroup} from './calculations/capacity'
 import {CAPACITY_GROUPS,capacityGroupsFor,capacityRows,groupCapacity} from './capacityData'
@@ -24,6 +24,7 @@ function GroupPerformance({data,students,openEnquiries}){
  const sorted=[...rows].sort((a,b)=>{const direction=sort.dir==='asc'?1:-1;return typeof a[sort.key]==='string'?a[sort.key].localeCompare(b[sort.key])*direction:(Number(a[sort.key]||0)-Number(b[sort.key]||0))*direction})
  const selected=rows.find(x=>x.name===active)
  const getRecords=grade=>students.filter(s=>{
+  if(selected?.group?.board==='Other Schools'&&!s.groups?.some(name=>normalizeGroupName(name)===normalizeGroupName(selected.group.name)))return false
   if(normalizeBoard(s.board)!==normalizeBoard(selected?.group?.board))return false
   if(/^SSC \d+$/.test(grade)||/^CBSE \d+$/.test(grade))return s.grade===`Grade ${grade.match(/\d+$/)[0]}`
   if(selected?.id==='eurokids'&&grade==='PG')return ['PG','PG-2'].includes(s.grade)
@@ -61,11 +62,11 @@ function ClassPerformance({data,students,openEnquiries}){
 
 function SchoolClassPerformance({data,students,openEnquiries}){
  const groups=capacityGroupsFor(data),rows=groups.flatMap(group=>capacityRows(data,group.id).map(row=>({group,row,label:/^SSC \d+$|^CBSE \d+$/.test(row.name)?`Grade ${row.name.match(/\d+/)[0]}`:row.name})))
- return <div className="dashboard-table-wrap"><table className="dashboard-table"><thead><tr><th>Class</th><th>Group</th><th>Sections</th><th>Capacity</th><th>Admissions received</th><th>Admissions required</th></tr></thead><tbody>{rows.map(({group,row,label})=>{const board=group.board==='EUROKIDS'?'EuroKids':group.board,records=students.filter(student=>normalizeBoard(student.board)===normalizeBoard(board)&&(student.grade===label||student.grade===row.name));return <tr className="dashboard-click-row" key={`${group.id}-${row.name}`} onClick={()=>openEnquiries({title:`${group.name} / ${classLabel(label)}`,board,grade:label,recordIds:records.map(student=>student.id),dashboardSelection:true})}><th data-label="Class">{classLabel(label)}<ChevronRight size={14}/></th><td data-label="Group">{group.name}</td><td data-label="Sections">{money(row.rooms)}</td><td data-label="Capacity">{money(row.capacity)}</td><td data-label="Admissions received">{money(row.admissionsGot)}</td><td data-label="Admissions required">{money(row.admissionsYet)}</td></tr>})}</tbody></table></div>
+ return <div className="dashboard-table-wrap"><table className="dashboard-table"><thead><tr><th>Class</th><th>Group</th><th>Sections</th><th>Capacity</th><th>Admissions received</th><th>Admissions required</th></tr></thead><tbody>{rows.map(({group,row,label})=>{const board=group.board==='EUROKIDS'?'EuroKids':group.board,records=students.filter(student=>normalizeBoard(student.board)===normalizeBoard(board)&&(group.board!=='Other Schools'||student.groups?.some(name=>normalizeGroupName(name)===normalizeGroupName(group.name)))&&(student.grade===label||student.grade===row.name));return <tr className="dashboard-click-row" key={`${group.id}-${row.name}`} onClick={()=>openEnquiries({title:`${group.name} / ${classLabel(label)}`,board,grade:label,group:group.name,recordIds:records.map(student=>student.id),dashboardSelection:true})}><th data-label="Class">{classLabel(label)}<ChevronRight size={14}/></th><td data-label="Group">{group.name}</td><td data-label="Sections">{money(row.rooms)}</td><td data-label="Capacity">{money(row.capacity)}</td><td data-label="Admissions received">{money(row.admissionsGot)}</td><td data-label="Admissions required">{money(row.admissionsYet)}</td></tr>})}</tbody></table></div>
 }
 export function Dashboard({data,filtered,filters,setFilters,openEnquiries,openFollowups,setPage}){
  const [performanceView,setPerformanceView]=useState('groups')
- const {students,settings}=data,capacityGroups=capacityGroupsFor(data),availableBoards=[...new Set(capacityGroups.map(group=>group.board))],availableClasses=[...new Set(capacityGroups.flatMap(group=>group.classes.map(row=>/^SSC \d+$|^CBSE \d+$/.test(row[0])?`Grade ${row[0].match(/\d+/)[0]}`:row[0])))],availableGroups=capacityGroups.map(group=>group.name)
+ const {students,settings}=data,capacityGroups=capacityGroupsFor(data),availableBoards=[...new Set(capacityGroups.map(group=>group.board==='Other Schools'?group.name.toUpperCase():group.board))],availableClasses=[...new Set(capacityGroups.flatMap(group=>group.classes.map(row=>/^SSC \d+$|^CBSE \d+$/.test(row[0])?`Grade ${row[0].match(/\d+/)[0]}`:row[0])))],availableGroups=capacityGroups.map(group=>group.name)
  const yearKey=value=>String(value||'').replace(/[–—−]/g,'-').replace(/\s/g,'')
  const currentAdmissionIds=new Set((data.admissions||[]).filter(a=>yearKey(a.academicYear)===yearKey(settings.year)).map(a=>a.studentId))
  const formTaken=filtered.filter(s=>isAdmissionStage(s.stage)&&currentAdmissionIds.has(s.id))
@@ -74,13 +75,13 @@ export function Dashboard({data,filtered,filters,setFilters,openEnquiries,openFo
  const todayKey=today(),tomorrow=addDays(todayKey,1),next=addDays(todayKey,7)
  const due=filtered.filter(s=>s.followUp===todayKey&&isOpen(s)),overdue=filtered.filter(s=>s.followUp<todayKey&&s.followUp&&isOpen(s)),tomorrowRows=filtered.filter(s=>s.followUp===tomorrow&&isOpen(s)),upcoming=filtered.filter(s=>s.followUp>tomorrow&&s.followUp<=next&&isOpen(s))
  const walkStudents=w=>students.filter(s=>s.walkInId===w.id||(w.studentIds||[]).includes(s.id))
- const matchesWalkRecord=s=>(!filters.board||normalizeBoard(s.board)===normalizeBoard(filters.board))&&(!filters.grade||s.grade===filters.grade)&&(!filters.group||s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(filters.group)))
+ const matchesWalkRecord=s=>(!filters.board||studentMatchesBoard(s,filters.board))&&(!filters.grade||s.grade===filters.grade)&&(!filters.group||s.groups?.some(g=>normalizeGroupName(g)===normalizeGroupName(filters.group)))
  const walks=(data.walkIns||[]).filter(w=>{if(filters.from&&w.submitted<filters.from)return false;if(filters.to&&w.submitted>filters.to)return false;return !(filters.board||filters.grade||filters.group)||walkStudents(w).some(matchesWalkRecord)})
  const walkPositive=walks.filter(w=>w.outcome==='Positive'),walkNegative=walks.filter(w=>String(w.outcome||'').startsWith('Negative')||['Fees Concern','Other Issue'].includes(w.outcome)),walkPending=walks.filter(w=>w.outcome!=='Positive'&&!String(w.outcome||'').startsWith('Negative')&&!['Fees Concern','Other Issue'].includes(w.outcome))
  const lost=filtered.filter(s=>s.stage==='Lost')
- const annualGroups=availableGroups.filter(g=>!filters.board||capacityGroups.find(x=>normalizeGroupName(x.name)===normalizeGroupName(g))?.board===normalizeBoard(filters.board)).filter(g=>!filters.group||normalizeGroupName(g)===normalizeGroupName(filters.group))
+ const annualGroups=availableGroups.filter(g=>!filters.board||(()=>{const group=capacityGroups.find(x=>normalizeGroupName(x.name)===normalizeGroupName(g));return group&&(group.board==='Other Schools'?group.name.toUpperCase()===String(filters.board).toUpperCase():group.board===normalizeBoard(filters.board))})()).filter(g=>!filters.group||normalizeGroupName(g)===normalizeGroupName(filters.group))
  const rowMatchesClass=(group,row)=>{if(!filters.grade)return true;if(/^Grade (\d+)$/.test(filters.grade))return row.name===`${group.board} ${filters.grade.match(/\d+$/)[0]}`;if(group.id==='ssc-kg'&&row.name==='LKG')return['LKG','E.Jr'].includes(filters.grade);if(group.id==='ssc-kg'&&row.name==='UKG')return['UKG','E.Sr'].includes(filters.grade);if(group.id==='eurokids'&&row.name==='E.Jr')return['LKG','E.Jr'].includes(filters.grade);if(group.id==='eurokids'&&row.name==='E.Sr')return['UKG','E.Sr'].includes(filters.grade);return row.name===filters.grade}
- const annualRows=annualGroups.flatMap(name=>{const group=CAPACITY_GROUPS.find(x=>x.name===name);return group?capacityRows(data,group.id).filter(row=>rowMatchesClass(group,row)):[]})
+ const annualRows=annualGroups.flatMap(name=>{const group=capacityGroups.find(x=>x.name===name);return group?capacityRows(data,group.id).filter(row=>rowMatchesClass(group,row)):[]})
  const annualAdmissionsYet=annualRows.reduce((sum,row)=>sum+Number(row.admissionsYet||0),0)
  const filterInitial={from:'',to:'',board:'',grade:'',group:''}
  const sourceRecords=src=>filtered.filter(s=>heardBy(s,data.families).includes(src))
