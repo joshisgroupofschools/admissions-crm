@@ -1,4 +1,4 @@
-import {Copy,GraduationCap,LayoutDashboard,ListTodo,Menu,School} from 'lucide-react'
+import {Copy,GraduationCap,LayoutDashboard,ListTodo,Menu,School,X} from 'lucide-react'
 
 const NAV_ITEMS=[
   ['Dashboard',LayoutDashboard],
@@ -6,7 +6,7 @@ const NAV_ITEMS=[
   ['Capacity Planning',School],
 ]
 
-export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onShareEnquiry,onSignOut,schoolName,children,overlays}){
+export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onShareEnquiry,parentEnquiryLink,onCopyParentLink,onCloseParentLink,onSignOut,schoolName,children,overlays}){
   return <div className="app-shell journal-shell">
     <header className="journal-masthead">
       <div className="journal-topline">
@@ -30,6 +30,7 @@ export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mob
       </nav>
       {mobileNav&&<button type="button" className="journal-nav-scrim" aria-label="Close navigation" onClick={()=>setMobileNav(false)}/>}
     </header>
+    {parentEnquiryLink&&<div className="modal-backdrop" onMouseDown={event=>event.target===event.currentTarget&&onCloseParentLink()}><section className="modal parent-link-dialog" role="dialog" aria-modal="true" aria-labelledby="parent-link-title"><header className="modal-head"><div><h2 id="parent-link-title">Parent enquiry link</h2><p>Share this link with families to submit an enquiry online.</p></div><button type="button" className="close-button" aria-label="Close" onClick={onCloseParentLink}><X size={18}/></button></header><div className="form-body"><label className="setting-field">Copy this link<textarea className="parent-link-value" readOnly rows={3} value={parentEnquiryLink} onFocus={event=>event.currentTarget.select()} onClick={event=>event.currentTarget.select()}/></label><div className="modal-actions"><button type="button" className="button secondary" onClick={onCloseParentLink}>Close</button><button type="button" className="button primary" onClick={onCopyParentLink}><Copy size={15}/> Copy link</button><a className="button secondary" href={parentEnquiryLink} target="_blank" rel="noreferrer">Open form</a></div></div></section></div>}
     <main className="main-area journal-main">{children}</main>
     {overlays}
   </div>

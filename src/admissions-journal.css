@@ -402,4 +402,5 @@ input::placeholder,textarea::placeholder{color:#857b80}
 .public-enquiry-child{margin:10px 0;padding:13px;border:1px solid var(--j-line);border-radius:8px;background:#fcfaf5}.public-enquiry-child>strong{display:block;margin-bottom:10px}
 .public-enquiry-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 .public-enquiry-success{margin-top:12vh}.public-enquiry-success p{max-width:55ch;line-height:1.6}
+.parent-link-dialog{width:min(720px,calc(100vw - 32px))}.parent-link-value{width:100%;min-height:76px;padding:12px;border:1px solid var(--j-line);border-radius:7px;background:var(--j-paper);color:var(--j-ink);font:13px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;resize:vertical}
 @media(max-width:580px){.public-enquiry-page{padding:12px}.public-enquiry-card{padding:18px 14px;border-radius:8px}.public-enquiry-grid{grid-template-columns:minmax(0,1fr)}.public-enquiry-section{padding:14px 0}.public-enquiry-child{padding:10px}.enquiry-documents-report{grid-column:1/-1;justify-self:start}}
