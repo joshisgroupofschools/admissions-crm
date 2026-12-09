@@ -844,6 +844,10 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
   #root .enquiries-table { display: block !important; width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
   #root .enquiries-table thead { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
   #root .enquiries-table tbody { display: grid !important; width: 100% !important; gap: 8px !important; }
+  /* Desktop column percentages were squeezing each stacked field to 4–17%.
+     Clear those widths after converting each enquiry row into a phone card. */
+  #root .enquiries-table th:nth-child(n),
+  #root .enquiries-table td:nth-child(n) { width: auto !important; max-width: none !important; }
   #root .enquiries-table tbody tr:not(.enquiry-no-results-row) {
     display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     min-width: 0 !important; margin: 0 !important; padding: 4px 8px !important;
