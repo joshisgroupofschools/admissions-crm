@@ -720,3 +720,84 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
 #root .enquiries-table tbody tr:nth-child(even) { background: #f8fafc !important; }
 #root .enquiries-table tbody tr:hover { background: #ecfdf5 !important; }
 #root .enquiries-table td[data-label="Action"] .button { min-height: 34px !important; padding: 5px 10px !important; font-size: 11px !important; }
+
+/* Match the KTS analytics cards: compact, softly tinted, with clear figures. */
+#root .crm-dashboard-v2 .crm-dash-metrics { gap: 10px !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; }
+#root .crm-dashboard-v2 .crm-dash-metric {
+  position: relative !important;
+  min-height: 94px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto 1fr auto !important;
+  align-content: stretch !important;
+  gap: 5px !important;
+  padding: 13px 15px !important;
+  border: 1px solid var(--metric-border, var(--kts-border)) !important;
+  border-radius: 12px !important;
+  background: var(--metric-bg, #fff) !important;
+  text-align: left !important;
+  box-shadow: 0 1px 2px #0f172a0a !important;
+}
+#root .crm-dashboard-v2 .crm-dash-metric:nth-child(1) { --metric-bg: #eff6ff; --metric-border: #bfdbfe; --metric-ink: #1d4ed8; }
+#root .crm-dashboard-v2 .crm-dash-metric:nth-child(2) { --metric-bg: #ffffff; --metric-border: #dbe4ee; --metric-ink: #059669; }
+#root .crm-dashboard-v2 .crm-dash-metric:nth-child(3) { --metric-bg: #faf5ff; --metric-border: #e9d5ff; --metric-ink: #7e22ce; }
+#root .crm-dashboard-v2 .crm-dash-metric:nth-child(4) { --metric-bg: #ecfdf5; --metric-border: #a7f3d0; --metric-ink: #047857; }
+#root .crm-dashboard-v2 .crm-dash-metric:nth-child(5) { --metric-bg: #fffbeb; --metric-border: #fde68a; --metric-ink: #b45309; }
+#root .crm-dashboard-v2 .crm-dash-metric:nth-child(6) { --metric-bg: #fff1f2; --metric-border: #fecdd3; --metric-ink: #be123c; }
+#root .crm-dashboard-v2 .crm-dash-metric:hover { border-color: var(--metric-ink) !important; background: var(--metric-bg) !important; box-shadow: 0 3px 10px #0f172a12 !important; }
+#root .crm-dashboard-v2 .crm-dash-metric .dashboard-metric-label {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  padding-right: 34px !important;
+  color: #64748b !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .045em !important;
+  line-height: 1.3 !important;
+  text-transform: uppercase !important;
+}
+#root .crm-dashboard-v2 .crm-dash-metric .dashboard-metric-label svg {
+  position: absolute !important;
+  top: 11px !important;
+  right: 12px !important;
+  width: 30px !important;
+  height: 30px !important;
+  padding: 7px !important;
+  border-radius: 10px !important;
+  background: #ffffffd9 !important;
+  color: var(--metric-ink) !important;
+}
+#root .crm-dashboard-v2 .crm-dash-metric > strong {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  align-self: center !important;
+  color: var(--metric-ink) !important;
+  font-size: 25px !important;
+  line-height: 1.1 !important;
+}
+#root .crm-dashboard-v2 .crm-dash-metric > small { grid-column: 1 !important; grid-row: 3 !important; color: var(--metric-ink) !important; opacity: .82; font-size: 11px !important; }
+#root .crm-dashboard-v2 .crm-dash-metric.green > strong,
+#root .crm-dashboard-v2 .crm-dash-metric.amber > strong,
+#root .crm-dashboard-v2 .crm-dash-metric.red > strong { color: var(--metric-ink) !important; }
+
+/* Admissions analysis table follows the KTS ledger grid and aligned totals. */
+#root .crm-dash-performance .dashboard-table-wrap { overflow: auto !important; border: 1px solid #dbe4ee !important; border-radius: 9px !important; }
+#root .crm-dash-performance .dashboard-table { table-layout: fixed !important; border-collapse: separate !important; border-spacing: 0 !important; }
+#root .crm-dash-performance .dashboard-table thead th { padding: 9px 8px !important; border-right: 1px solid #dbe4ee !important; border-bottom: 1px solid #dbe4ee !important; background: #f1f5f9 !important; color: #334155 !important; font-size: 10px !important; line-height: 1.25 !important; }
+#root .crm-dash-performance .dashboard-table tbody th,
+#root .crm-dash-performance .dashboard-table tbody td { padding: 10px 8px !important; border-right: 1px solid #e2e8f0 !important; border-bottom: 1px solid #e2e8f0 !important; font-size: 12px !important; vertical-align: middle !important; }
+#root .crm-dash-performance .dashboard-table tbody td { text-align: right !important; font-family: var(--kts-mono) !important; font-variant-numeric: tabular-nums !important; }
+#root .crm-dash-performance .dashboard-table tbody td:nth-child(3) { background: #f8fafc !important; }
+#root .crm-dash-performance .dashboard-table tbody td:nth-child(4) { background: #eff6ff !important; color: #1d4ed8 !important; }
+#root .crm-dash-performance .dashboard-table tbody td:nth-child(5) { background: #ecfdf5 !important; color: #047857 !important; }
+#root .crm-dash-performance .dashboard-table tbody td:nth-child(6) { background: #fffbeb !important; color: #b45309 !important; }
+#root .crm-dash-performance .dashboard-table tbody tr.dashboard-total th,
+#root .crm-dash-performance .dashboard-table tbody tr.dashboard-total td { border-bottom: 0 !important; background: #ecfdf5 !important; color: #047857 !important; font-weight: 800 !important; }
+#root .crm-dash-performance .dashboard-table tbody tr.dashboard-total td { font-family: var(--kts-mono) !important; }
+
+@media (max-width: 700px) {
+  #root .crm-dashboard-v2 .crm-dash-metrics { gap: 7px !important; }
+  #root .crm-dashboard-v2 .crm-dash-metric { min-height: 84px !important; padding: 10px !important; }
+  #root .crm-dashboard-v2 .crm-dash-metric .dashboard-metric-label { font-size: 9px !important; }
+  #root .crm-dashboard-v2 .crm-dash-metric .dashboard-metric-label svg { top: 8px !important; right: 8px !important; width: 26px !important; height: 26px !important; padding: 6px !important; }
+  #root .crm-dashboard-v2 .crm-dash-metric > strong { font-size: 20px !important; }
+}
