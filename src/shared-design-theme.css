@@ -63,6 +63,7 @@ html, body, #root, .app-shell, .journal-shell, .main-area, .journal-main {
 }
 body { min-width: 320px; }
 button, input, select, textarea { font-family: var(--kts-font) !important; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--kts-font) !important; color: var(--kts-ink); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
 :focus-visible { outline: 2px solid var(--kts-emerald) !important; outline-offset: 2px !important; }
 
@@ -182,6 +183,10 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
 .empty-state { color: var(--kts-muted) !important; }
 .document-check-item input, .checkline input { accent-color: var(--kts-emerald) !important; }
 .document-checklist, .family-history-details, .reference-number { background: var(--kts-quiet) !important; border-color: var(--kts-border) !important; }
+.public-enquiry-card, .public-enquiry-child { background: var(--kts-surface) !important; border-color: var(--kts-border) !important; border-radius: 12px !important; }
+.public-enquiry-page { background: var(--kts-page) !important; color: var(--kts-ink) !important; }
+.public-enquiry-card h1, .public-enquiry-section h2, .public-enquiry-brand strong { color: var(--kts-ink) !important; }
+.public-enquiry-brand small, .public-enquiry-intro { color: var(--kts-secondary) !important; }
 .document-check-item, .student-history-entry, .timeline, .retention-row { border-color: var(--kts-border) !important; }
 .latest-history-entry { background: var(--kts-emerald-soft) !important; border-color: #a7f3d0 !important; }
 
