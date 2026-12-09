@@ -595,3 +595,83 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
   .crm-dash-panel-heading { align-items: flex-start; flex-wrap: wrap; }
   .crm-dash-panel .dashboard-marketing-grid { grid-template-columns: 1fr; }
 }
+
+/* Match KTS typography throughout the CRM, overriding legacy editorial fonts. */
+#root, #root * { font-family: var(--kts-font) !important; }
+#root .font-mono, #root [data-font="mono"],
+#root .crm-dash-metric > strong, #root .crm-dash-followup-button b,
+#root .crm-dash-rates b, #root .crm-dash-pipeline .dashboard-pipeline-stages b {
+  font-family: var(--kts-mono) !important;
+  font-variant-numeric: tabular-nums lining-nums !important;
+}
+#root h1, #root h2, #root h3, #root h4, #root h5, #root h6,
+#root .page-header h1, #root .enquiry-page-header h1, #root .enquiry-form-header h1,
+#root .modal-head h2, #root .dashboard-modal > header h2,
+#root .backend-gate-card h1, #root .capacity-board-card h3,
+#root .capacity-class-card .class-card-head {
+  font-family: var(--kts-font) !important;
+  letter-spacing: -.25px !important;
+}
+#root .page-header h1, #root .page-header:not(.capacity-page-header) h1 { font-size: clamp(22px, 2vw, 26px) !important; line-height: 1.25 !important; }
+#root .enquiry-page-header h1, #root .enquiry-form-header h1, #root .enquiry-page h1,
+#root .enquiry-wizard h1, #root .enquiry-form-card h1 { font-size: 22px !important; line-height: 1.25 !important; }
+#root .section-title h2, #root .dashboard-section h2, #root .settings-panel h2,
+#root .enquiry-section h2, #root .modal-head h2, #root .dashboard-modal > header h2 { font-size: 16px !important; line-height: 1.3 !important; }
+#root .journal-brand-copy strong { font-family: var(--kts-font) !important; font-size: 17px !important; }
+
+/* Enquiries register: one compact toolbar, then the spreadsheet-like table. */
+#root .enquiries-filter-panel {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 54px !important;
+  padding: 7px 8px !important;
+  margin: 0 0 8px !important;
+  border: 1px solid var(--kts-border) !important;
+  border-radius: 10px !important;
+  background: var(--kts-surface) !important;
+  box-shadow: 0 1px 2px #0f172a08 !important;
+}
+#root .enquiries-filter-panel .enquiry-search {
+  flex: 1 1 430px !important;
+  min-width: 180px !important;
+  margin: 0 !important;
+  color: var(--kts-secondary) !important;
+  font-size: 11px !important;
+}
+#root .enquiries-filter-panel .enquiry-search input { min-height: 36px !important; height: 36px !important; }
+#root .enquiries-filter-panel .enquiry-clear-filters,
+#root .enquiries-filter-panel .enquiry-documents-report {
+  flex: none !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+}
+#root .enquiries-filter-panel .toolbar-count {
+  flex: none !important;
+  margin: 0 3px 0 auto !important;
+  color: var(--kts-muted) !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+}
+#root .enquiries-table th, #root .enquiries-table td,
+#root .followups-register th, #root .followups-register td,
+#root .capacity-matrix th, #root .capacity-matrix td {
+  font-family: var(--kts-font) !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+#root .enquiries-table th, #root .followups-register th, #root .capacity-matrix th {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+@media (max-width: 760px) {
+  #root .enquiries-filter-panel { flex-wrap: wrap !important; }
+  #root .enquiries-filter-panel .enquiry-search { flex-basis: 100% !important; }
+  #root .enquiries-filter-panel .toolbar-count { margin-left: auto !important; }
+}
