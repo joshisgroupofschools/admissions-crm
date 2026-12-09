@@ -1,0 +1,199 @@
+/* Shared KTS design system. Theme-only overrides; content and workflows stay in their components. */
+:root {
+  color-scheme: light;
+  --kts-page: #f1f5f9;
+  --kts-surface: #ffffff;
+  --kts-quiet: #f8fafc;
+  --kts-ink: #0f172a;
+  --kts-secondary: #475569;
+  --kts-muted: #64748b;
+  --kts-border: #e2e8f0;
+  --kts-border-strong: #cbd5e1;
+  --kts-emerald: #059669;
+  --kts-emerald-hover: #047857;
+  --kts-emerald-soft: #ecfdf5;
+  --kts-blue: #2563eb;
+  --kts-indigo: #4f46e5;
+  --kts-amber: #d97706;
+  --kts-amber-soft: #fffbeb;
+  --kts-rose: #e11d48;
+  --kts-rose-soft: #fff1f2;
+  --kts-font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --kts-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --crm-paper: var(--kts-surface);
+  --crm-cream: var(--kts-page);
+  --crm-paper-warm: var(--kts-quiet);
+  --crm-border: var(--kts-border);
+  --crm-grid: var(--kts-border);
+  --crm-ink: var(--kts-ink);
+  --crm-muted: var(--kts-muted);
+  --crm-maroon: var(--kts-ink);
+  --crm-maroon-button: var(--kts-emerald);
+  --crm-action: var(--kts-emerald);
+  --crm-green: var(--kts-emerald-hover);
+  --crm-green-bg: #d1fae5;
+  --crm-yellow-bg: var(--kts-amber-soft);
+  --crm-red: #b91c1c;
+  --crm-radius: 12px;
+  --j-paper: var(--kts-page);
+  --j-surface: var(--kts-surface);
+  --j-plum: var(--kts-ink);
+  --j-red: var(--kts-emerald);
+  --j-citron: #fef3c7;
+  --j-muted: var(--kts-secondary);
+  --j-line: var(--kts-border);
+  --j-soft: var(--kts-quiet);
+  --j-green: var(--kts-emerald-hover);
+  --j-green-bg: #d1fae5;
+  --j-amber: #92400e;
+  --j-amber-bg: var(--kts-amber-soft);
+  --j-red-bg: var(--kts-rose-soft);
+  font-family: var(--kts-font);
+  color: var(--kts-ink);
+  background: var(--kts-page);
+  font-size: 14px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html, body, #root, .app-shell, .journal-shell, .main-area, .journal-main {
+  background: var(--kts-page) !important;
+  color: var(--kts-ink) !important;
+  font-family: var(--kts-font) !important;
+}
+body { min-width: 320px; }
+button, input, select, textarea { font-family: var(--kts-font) !important; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+:focus-visible { outline: 2px solid var(--kts-emerald) !important; outline-offset: 2px !important; }
+
+/* Navigation, headings, and shared text hierarchy */
+.journal-masthead { position: sticky !important; top: 0; background: var(--kts-surface) !important; border-bottom: 1px solid var(--kts-border) !important; box-shadow: 0 1px 3px #0f172a0a !important; }
+.journal-brand, .journal-brand-mark, .journal-year, .journal-year strong,
+.journal-nav-item, .journal-save-state, .journal-signout { color: var(--kts-ink) !important; }
+.journal-brand-mark { border-color: var(--kts-border-strong) !important; color: var(--kts-emerald) !important; border-radius: 10px !important; }
+.journal-brand-copy strong { font: 700 17px/1.2 var(--kts-font) !important; letter-spacing: -.35px !important; }
+.journal-brand-copy small, .journal-year span, .journal-year select,
+.journal-nav-item small, .eyebrow, .dashboard-welcome-label { font-family: var(--kts-mono) !important; }
+.journal-brand-copy small, .journal-year span, .journal-nav-item small { color: var(--kts-muted) !important; }
+.journal-nav { border-color: var(--kts-border) !important; }
+.journal-nav-item:hover, .journal-nav-item.is-active { color: var(--kts-emerald-hover) !important; border-bottom-color: var(--kts-emerald) !important; }
+.journal-add-button, .button.primary, .dashboard-add-button { color: #fff !important; background: var(--kts-emerald) !important; border-color: var(--kts-emerald) !important; box-shadow: none !important; border-radius: 8px !important; }
+.journal-add-button:hover, .button.primary:hover, .dashboard-add-button:hover { background: var(--kts-emerald-hover) !important; border-color: var(--kts-emerald-hover) !important; }
+.journal-signout, .button.secondary, .button.danger, .journal-share-button,
+.journal-mobile-toggle, .close-button { border-radius: 8px !important; }
+.journal-signout, .button.secondary, .journal-share-button, .journal-mobile-toggle,
+.close-button { background: var(--kts-surface) !important; border-color: var(--kts-border-strong) !important; color: var(--kts-secondary) !important; }
+.journal-signout:hover, .button.secondary:hover, .journal-share-button:hover { background: var(--kts-quiet) !important; }
+.button.danger { color: #b91c1c !important; border-color: #fecdd3 !important; background: var(--kts-rose-soft) !important; }
+.journal-main { padding-top: 22px !important; }
+.page-header h1, .page-header:not(.capacity-page-header) h1,
+.dashboard-command .dashboard-welcome-copy h1,
+.section-title h2, .dashboard-section h2, .dashboard-section-heading h2,
+.modal-head h2, .dashboard-modal > header h2, .capacity-page-header h1,
+.capacity-board-card h3, .capacity-group-heading > div:first-child span,
+.capacity-class-card .class-card-head, .wizard-panel h3, .retention-tools h2 {
+  color: var(--kts-ink) !important;
+  font-family: var(--kts-font) !important;
+  letter-spacing: -.35px !important;
+}
+.page-header h1, .page-header:not(.capacity-page-header) h1 { font-size: clamp(22px, 2.4vw, 28px) !important; line-height: 1.25 !important; }
+.dashboard-command .dashboard-welcome-copy h1 { font-size: clamp(22px, 2.5vw, 30px) !important; line-height: 1.3 !important; }
+.section-title h2, .dashboard-section h2, .dashboard-section-heading h2 { font-size: 16px !important; }
+.page-header p, .section-title p, .dashboard-command .dashboard-welcome-copy p,
+.dashboard-section-heading > span, .journal-save-state, .footer-note { color: var(--kts-secondary) !important; }
+.eyebrow, .dashboard-welcome-label { color: var(--kts-emerald-hover) !important; letter-spacing: .04em !important; }
+
+/* Quiet surfaces and compact controls */
+.dashboard-command-header, .dashboard-command details.dashboard-filters,
+.dashboard-overview, .dashboard-panel, .dashboard-pipeline, .dashboard-target,
+.dashboard-followups, .dashboard-marketing-panel, .panel, .capacity-panel,
+.capacity-board-card, .capacity-group-card, .capacity-class-card,
+.capacity-matrix-wrap, .filter-bar, .enquiry-record, .enquiry-record-card,
+.follow-card, .walkin-card, .record-card, .settings-panel, .backend-gate-card,
+.retention-stat, .retention-row, .source-card, .performance-card,
+.dashboard-metric, .workspace-card {
+  color: var(--kts-ink) !important;
+  background: var(--kts-surface) !important;
+  border-color: var(--kts-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px #0f172a0a !important;
+}
+.dashboard-command-header, .dashboard-command details.dashboard-filters { background: var(--kts-surface) !important; }
+.dashboard-filter-fields, .filter-bar, .detail-toolbar, .capacity-table-toolbar { background: var(--kts-quiet) !important; border-color: var(--kts-border) !important; }
+.dashboard-metric-label, .dashboard-metric > small, .stat-label, .stat-sub,
+.performance-top, .performance-card small, .capacity-metrics span,
+.capacity-edit label, .settings-panel > p { color: var(--kts-secondary) !important; }
+.dashboard-metric > strong, .stat-value, .performance-value,
+.capacity-metrics strong, .retention-stat strong { color: var(--kts-ink) !important; font-family: var(--kts-mono) !important; font-variant-numeric: tabular-nums; }
+.dashboard-metric.tone-positive > strong, .dashboard-metric.green > strong,
+.dashboard-total, .dashboard-total td, .dashboard-total th,
+.capacity-matrix .year-strength, .capacity-matrix .class-live-strength,
+.capacity-matrix .metric-live, .capacity-matrix .metric-strength,
+.capacity-matrix .target-strength { background: var(--kts-emerald-soft) !important; color: #065f46 !important; }
+.dashboard-metric.tone-pending > strong, .dashboard-metric.amber > strong { color: var(--kts-amber) !important; }
+.dashboard-metric.tone-negative > strong, .dashboard-metric.negative > strong { color: #b91c1c !important; }
+.dashboard-followups > button, .dashboard-pipeline-stages > button { color: var(--kts-secondary) !important; border-color: var(--kts-border) !important; background: var(--kts-surface) !important; border-radius: 8px !important; }
+.dashboard-followups > button:hover, .dashboard-pipeline-stages > button:hover,
+.dashboard-metric:hover, .source-card:hover, .performance-card:hover,
+.enquiry-record:hover, .followups-register tbody tr:hover { background: var(--kts-quiet) !important; border-color: var(--kts-border-strong) !important; box-shadow: 0 2px 5px #0f172a0d !important; transform: none !important; }
+.dashboard-followups > button.red { border-left-color: var(--kts-rose) !important; }
+.dashboard-followups > button.amber { border-left-color: var(--kts-amber) !important; }
+.dashboard-followups > button b { color: var(--kts-ink) !important; font-family: var(--kts-mono) !important; }
+.dashboard-pipeline-step { background: #e2e8f0 !important; color: var(--kts-ink) !important; }
+.dashboard-performance-switch button.active, .capacity-board-tabs button.active,
+.followup-periods button.active { background: var(--kts-emerald) !important; color: #fff !important; border-color: var(--kts-emerald) !important; }
+.mini-progress i { background: var(--kts-emerald) !important; }
+
+/* Forms, tables, dialogs, and status messages */
+input, select, textarea, .form-grid input, .form-grid select, .form-grid textarea,
+.narrow-field input, .narrow-field select, .dashboard-filter-fields input,
+.dashboard-filter-fields select, .enquiry-advanced-filters input,
+.enquiry-advanced-filters select, .capacity-edit input {
+  color: var(--kts-ink) !important; background: var(--kts-surface) !important;
+  border: 1px solid var(--kts-border-strong) !important; border-radius: 8px !important;
+  min-height: 36px;
+}
+input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; }
+.form-grid label, .narrow-field, .filter-bar label, .setting-field,
+.dashboard-filter-fields label { color: var(--kts-secondary) !important; }
+.dashboard-table-wrap, .dashboard-modal-table-wrap, .followups-register-wrap,
+.enquiries-table-wrap, .capacity-matrix-wrap { border-color: var(--kts-border) !important; border-radius: 12px !important; background: var(--kts-surface) !important; }
+.dashboard-table, .followups-register, .enquiries-table, .capacity-matrix,
+.settings-table { color: var(--kts-ink) !important; background: var(--kts-surface) !important; }
+.dashboard-table thead, .followups-register thead, .enquiries-table thead,
+.capacity-matrix thead, .dashboard-table th, .followups-register th,
+.enquiries-table th, .capacity-matrix th { background: var(--kts-quiet) !important; color: var(--kts-secondary) !important; }
+.dashboard-table th, .dashboard-table td, .followups-register th,
+.followups-register td, .enquiries-table th, .enquiries-table td,
+.capacity-matrix th, .capacity-matrix td { border-color: var(--kts-border) !important; }
+.dashboard-table tbody tr:nth-child(even), .followups-register tbody tr:nth-child(even),
+.enquiries-table tbody tr:nth-child(even), .capacity-matrix tbody tr:nth-child(even) { background: #fbfdff !important; }
+.dashboard-total, .dashboard-total td, .dashboard-total th { background: #d1fae5 !important; color: #065f46 !important; font-weight: 700 !important; }
+.capacity-board-tabs button { color: var(--kts-secondary) !important; background: var(--kts-surface) !important; border-color: var(--kts-border) !important; border-radius: 8px !important; }
+.modal-backdrop, .dashboard-modal-backdrop { background: #0f172a80 !important; }
+.modal, .dashboard-modal, .backend-gate-card { background: var(--kts-surface) !important; border: 1px solid var(--kts-border) !important; border-radius: 12px !important; box-shadow: 0 16px 40px #0f172a26 !important; }
+.modal-head, .dashboard-modal > header { background: var(--kts-surface) !important; border-color: var(--kts-border) !important; }
+.modal-head h2, .dashboard-modal > header h2 { font-size: 20px !important; }
+.modal-actions { background: var(--kts-surface) !important; border-color: var(--kts-border) !important; }
+.badge.green, .status-positive { color: #065f46 !important; background: #d1fae5 !important; }
+.badge.red, .status-negative { color: #9f1239 !important; background: var(--kts-rose-soft) !important; }
+.badge.amber, .status-pending { color: #92400e !important; background: var(--kts-amber-soft) !important; }
+.toast { background: var(--kts-ink) !important; color: white !important; border-radius: 10px !important; }
+.empty-state { color: var(--kts-muted) !important; }
+.document-check-item input, .checkline input { accent-color: var(--kts-emerald) !important; }
+.document-checklist, .family-history-details, .reference-number { background: var(--kts-quiet) !important; border-color: var(--kts-border) !important; }
+.document-check-item, .student-history-entry, .timeline, .retention-row { border-color: var(--kts-border) !important; }
+.latest-history-entry { background: var(--kts-emerald-soft) !important; border-color: #a7f3d0 !important; }
+
+@media (max-width: 760px) {
+  .journal-masthead { position: sticky !important; }
+  .journal-nav { background: var(--kts-surface) !important; border-color: var(--kts-border) !important; }
+  .journal-nav-scrim { background: #0f172a40 !important; }
+  .journal-main { padding-inline: 14px !important; }
+  .journal-actions .journal-add-button, .journal-actions .journal-signout { min-height: 44px !important; }
+  .dashboard-metric, .workspace-card, .source-card, .performance-card { border-radius: 10px !important; }
+}
+@media print {
+  html, body, #root { background: #fff !important; color: #000 !important; }
+  .journal-masthead { display: none !important; }
+}
