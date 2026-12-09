@@ -675,3 +675,48 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
   #root .enquiries-filter-panel .enquiry-search { flex-basis: 100% !important; }
   #root .enquiries-filter-panel .toolbar-count { margin-left: auto !important; }
 }
+
+/* Enquiries register proportions and row density follow the KTS student ledger. */
+#root .content:has(.enquiries-filter-panel) {
+  width: 100% !important;
+  max-width: 1540px !important;
+  margin-inline: auto !important;
+  padding: 16px clamp(12px, 1.8vw, 24px) 28px !important;
+}
+#root .enquiries-filter-panel .enquiry-search { font-size: 0 !important; }
+#root .enquiries-filter-panel .enquiry-search input { font-size: 13px !important; font-weight: 500 !important; }
+#root .enquiries-table {
+  table-layout: fixed !important;
+  width: 100% !important;
+  min-width: 1120px !important;
+}
+#root .enquiries-table th, #root .enquiries-table td {
+  padding: 8px 9px !important;
+  vertical-align: middle !important;
+  overflow-wrap: break-word !important;
+}
+#root .enquiries-table th:nth-child(1), #root .enquiries-table td:nth-child(1) { width: 4%; }
+#root .enquiries-table th:nth-child(2), #root .enquiries-table td:nth-child(2) { width: 7%; }
+#root .enquiries-table th:nth-child(3), #root .enquiries-table td:nth-child(3) { width: 12%; }
+#root .enquiries-table th:nth-child(4), #root .enquiries-table td:nth-child(4) { width: 8%; }
+#root .enquiries-table th:nth-child(5), #root .enquiries-table td:nth-child(5) { width: 7%; }
+#root .enquiries-table th:nth-child(6), #root .enquiries-table td:nth-child(6) { width: 8%; }
+#root .enquiries-table th:nth-child(7), #root .enquiries-table td:nth-child(7) { width: 10%; }
+#root .enquiries-table th:nth-child(8), #root .enquiries-table td:nth-child(8) { width: 11%; }
+#root .enquiries-table th:nth-child(9), #root .enquiries-table td:nth-child(9) { width: 17%; }
+#root .enquiries-table th:nth-child(10), #root .enquiries-table td:nth-child(10) { width: 8%; }
+#root .enquiries-table th:nth-child(11), #root .enquiries-table td:nth-child(11) { width: 8%; }
+#root .enquiries-table td[data-label="Date of Enquiry"],
+#root .enquiries-table td[data-label="Board"],
+#root .enquiries-table td[data-label="Phone"],
+#root .enquiries-table td[data-label="Next Follow-up"],
+#root .enquiries-table td[data-label="Action"] { white-space: nowrap; }
+#root .enquiries-table td[data-label="Student / Family"] strong,
+#root .enquiries-table td[data-label="Contact / Heard"] strong,
+#root .enquiries-table td[data-label="Stage"] strong { display: block; line-height: 1.3; }
+#root .enquiries-table td[data-label="Student / Family"] small,
+#root .enquiries-table td[data-label="Class"] small,
+#root .enquiries-table td[data-label="Contact / Heard"] small { display: block; margin-top: 2px; color: var(--kts-muted); font-size: 11px !important; }
+#root .enquiries-table tbody tr:nth-child(even) { background: #f8fafc !important; }
+#root .enquiries-table tbody tr:hover { background: #ecfdf5 !important; }
+#root .enquiries-table td[data-label="Action"] .button { min-height: 34px !important; padding: 5px 10px !important; font-size: 11px !important; }
