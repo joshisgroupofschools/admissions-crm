@@ -17,12 +17,23 @@ import {Dashboard} from './Dashboard'
 import {EnquiryWizard} from './GuidedForms'
 import {CapacityScreen} from './Capacity'
 import {Enquiries,stageOptions} from './Records'
+import {PublicEnquiry} from './PublicEnquiry'
 const today=()=>todayISO()
 const tomorrowDate=()=>{const date=new Date(`${todayISO()}T12:00:00`);date.setDate(date.getDate()+1);return todayISO(date)}
 const matchesStudentSearch=(s,f,query)=>[s.name,s.id,s.admissionNumber,s.grade,s.board,s.source,s.walkInId,s.dateOfBirth,s.previousSchool,f?.parent,f?.fatherName,f?.mobile,f?.mobile2,...(f?.alternateMobiles||[])].join(' ').toLowerCase().includes(query.trim().toLowerCase())
 const walkInStageFor=outcome=>({'Positive':'Walk-in Positive','Negative':'Lost','Negative - Not Interested':'Lost','Negative - Fees Concern':'Walk-in Negative - Fees Concern','Negative - Long Distance Concern':'Walk-in Negative - Long Distance Concern','Negative - Other Reason':'Walk-in Negative - Other Reason','Fees Concern':'Walk-in Fees Concern','Other Issue':'Walk-in Other Issue','Pending':'Walk-in Pending'}[outcome]||'Walk-in Pending')
 const walkInLossReason=outcome=>outcome==='Negative'||outcome==='Negative - Not Interested'?'Not Interested':outcome==='Negative - Fees Concern'?'Fees Concern':outcome==='Negative - Long Distance Concern'?'Distance Concern':outcome==='Negative - Other Reason'?'Others':''
 const emptyEnquiryForm=()=>({parent:'',occupation:'',mobile:'',mobile2:'',reasonForChoosing:'',source:'Call',heard:[],followUp:'',remarks:'',children:[{}]})
+function enquiryOptions(structure){
+ const rows=Array.isArray(structure)?structure:[]
+ if(!rows.length)return{classes:CLASSES,boardsFor:grade=>{const early=['PG','Nursery','LKG','UKG','E.Jr','E.Sr'].includes(grade);return BOARDS.filter(board=>early?board!=='CBSE':board!=='EuroKids')}}
+ const groups=new Map(rows.filter(row=>row.entityType==='group').map(row=>[row.id,row]))
+ const boards=new Map(rows.filter(row=>row.entityType==='board').map(row=>[row.id,row.name]))
+ const classes=rows.filter(row=>row.entityType==='class').map(row=>{const parent=groups.get(row.parentId),board=boards.get(parent?.parentId)||'';const match=row.name.match(/^(?:SSC|CBSE) (\d+)$/);return{value:match?`Grade ${match[1]}`:row.name,board}})
+ const options=[...new Set(classes.map(row=>row.value))]
+ const boardsFor=grade=>[...new Set([...classes.filter(row=>row.value===grade).map(row=>row.board),'Not Yet Decided'].filter(Boolean))]
+ return{classes:options,boardsFor}
+}
 function exportLocalBackup(snapshot){
  const raw=localStorage.getItem('joshi-admissions-crm-v1')||JSON.stringify(snapshot)
  if(!raw)throw new Error('Could not create a backup of the browser data, so migration was stopped.')
@@ -31,9 +42,11 @@ function exportLocalBackup(snapshot){
  link.href=url;link.download=`admissions-crm-backup-${stamp}.json`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 export default function App(){
+ const publicPortalCode=new URLSearchParams(window.location.search).get('online-enquiry')||''
+ const publicGroupCodes=(new URLSearchParams(window.location.search).get('groups')||'').split(',').filter(Boolean)
  const [data,setData]=useState(getInitial),[page,setPage]=useState('Dashboard'),[search,setSearch]=useState(''),[stage,setStageFilter]=useState(''),[source,setSourceFilter]=useState(''),[filters,setFilters]=useState({from:'',to:'',board:'',grade:'',group:''}),[enquiryPreset,setEnquiryPreset]=useState({revision:0}),[notice,setNotice]=useState(''),[edit,setEdit]=useState(null),[walk,setWalk]=useState(null),[draft,setDraft]=useState({}),[form,setForm]=useState(emptyEnquiryForm),[enquiryErrors,setEnquiryErrors]=useState({}),[enquirySaving,setEnquirySaving]=useState(false),[walkDraft,setWalkDraft]=useState({}),[match,setMatch]=useState({}),[stageDraft,setStageDraft]=useState(null)
  const [followModal,setFollowModal]=useState(null),[followDraft,setFollowDraft]=useState({remarks:'',nextFollowUp:''}),[saveStatus,setSaveStatus]=useState('saved'),[whatsAppDraft,setWhatsAppDraft]=useState(null)
- const [mobileNav,setMobileNav]=useState(false),[authToken,setAuthToken]=useState(()=>sessionStorage.getItem('admissions-crm-session')||''),[backendReady,setBackendReady]=useState(false),[authBusy,setAuthBusy]=useState(false),[authError,setAuthError]=useState(null),[migrationProgress,setMigrationProgress]=useState(null)
+ const [mobileNav,setMobileNav]=useState(false),[authToken,setAuthToken]=useState(()=>publicPortalCode?'':sessionStorage.getItem('admissions-crm-session')||''),[backendReady,setBackendReady]=useState(false),[authBusy,setAuthBusy]=useState(false),[authError,setAuthError]=useState(null),[migrationProgress,setMigrationProgress]=useState(null)
  const loginBootstrapRef=useRef(null),saveAttemptRef=useRef(0),skipInitialSaveRef=useRef(false),skipNextEffectSaveRef=useRef(false),recordSaveBusyRef=useRef(false),pendingWriteRef=useRef(null),whatsAppSaveRef=useRef(null)
  async function connectBackend(token){
   setAuthBusy(true);setAuthError(null)
@@ -56,6 +69,7 @@ export default function App(){
   catch(error){setAuthError(error);setAuthBusy(false)}
  }
  async function signOut(){try{if(authToken)await backendApi.logout(authToken)}catch{}dataService.clearBackend();sessionStorage.removeItem('admissions-crm-session');setAuthToken('');setBackendReady(false);setAuthError(null)}
+ async function shareParentLink(){const url=new URL(import.meta.env.BASE_URL,window.location.origin);url.searchParams.set('online-enquiry',data.school?.code||'JOSHI-VIDYANIKETAN');const groups=(data.schoolStructure||[]).filter(row=>row.entityType==='group').map(row=>row.code);if(groups.length)url.searchParams.set('groups',groups.join(','));try{await navigator.clipboard.writeText(url.toString());setNotice('Parent enquiry link copied. Share it with families.')}catch{window.prompt('Copy this parent enquiry link:',url.toString())}}
  useEffect(()=>{if(authToken&&!backendReady)connectBackend(authToken)},[authToken,backendReady]);
  useEffect(()=>{if(!backendReady)return;if(skipInitialSaveRef.current){skipInitialSaveRef.current=false;setSaveStatus('saved');return}if(skipNextEffectSaveRef.current){skipNextEffectSaveRef.current=false;return}let live=true;const attempt=++saveAttemptRef.current;setSaveStatus('saving');dataService.save(data).then(()=>{if(live&&attempt===saveAttemptRef.current)setSaveStatus('saved')}).catch(error=>{if(live&&attempt===saveAttemptRef.current){setSaveStatus('error');setNotice(error.message||'Could not save to the shared database. Refresh and try again.')}});return()=>{live=false}},[data,backendReady]);
  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),5000);return()=>clearTimeout(t)},[notice]);
@@ -65,7 +79,7 @@ export default function App(){
  useEffect(()=>{if(page!=='New Enquiry'||!enquiryDirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[page,enquiryDirty])
  useEffect(()=>{if(page!=='New Enquiry')return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous}},[page])
  const changeEnquiryForm=value=>{setForm(value);setEnquiryErrors({})}
- const update=fn=>setData(prev=>syncCapacityAdmissions(dataService.update(prev,fn))),family=s=>data.families.find(f=>f.id===s.familyId)||{},students=data.students
+ const update=fn=>setData(prev=>syncCapacityAdmissions(dataService.update(prev,fn))),family=s=>data.families.find(f=>f.id===s.familyId)||{},students=data.students,enquiryClassConfig=enquiryOptions(data.schoolStructure)
  function prepareWhatsApp(student,familyOverride={}){const current=data.students.find(record=>record.id===student?.id)||{},record={...current,...student},familyRecord={...family(record),...familyOverride};setWhatsAppDraft(createWhatsAppDraft({family:familyRecord,students:[record],stage:record.stage||'New Lead',followUp:record.followUp||'',documentChecklist:record.documentChecklist||{received:[],notApplicable:[]}}))}
  function requireWhatsAppBeforeSave(message,save){if(!message.phone){setNotice('A valid parent mobile number is required before this record can be saved.');return Promise.resolve(false)}if(whatsAppSaveRef.current){setNotice('Finish the open WhatsApp message first.');return Promise.resolve(false)}return new Promise(resolve=>{whatsAppSaveRef.current={save,resolve,opened:false};setWhatsAppDraft({...message,requiresSendConfirmation:true,whatsappOpened:false})})}
  function markWhatsAppOpened(){if(!whatsAppSaveRef.current)return;whatsAppSaveRef.current.opened=true;setWhatsAppDraft(current=>current?{...current,whatsappOpened:true}:current)}
@@ -128,7 +142,7 @@ export default function App(){
   if(alternativeMobile===mobile)return setNotice('Alternative mobile number must differ from the primary number.')
   if(data.families.some(f=>f.id!==edit.familyId&&[f.mobile,f.mobile2,...(f.alternateMobiles||[])].some(value=>{const number=normalizeMobile(value);return number===mobile||Boolean(alternativeMobile&&number===alternativeMobile)})))return setNotice('That mobile number already belongs to another family.')
   if(normalizeBoard(draft.board)!=='Not Yet Decided'&&!nextGroups.length)return setNotice('Choose a class and board combination that belongs to a school group.')
-  if(isAdmissionStage(edit.stage)&&(!nextGroups.length||!capacityLocation(draft.board,draft.grade)))return setNotice('Choose a valid board and class before saving this admission.')
+  if(isAdmissionStage(edit.stage)&&(!nextGroups.length||!capacityLocation(draft.board,draft.grade,data)))return setNotice('Choose a valid board and class before saving this admission.')
   const mutation=d=>{
    const s=d.students.find(x=>x.id===edit.id)
    if((s.remarks||'')!==(draft.remarks||'')){s.remarkHistory=[...(s.remarkHistory||[]),{date:today(),previous:s.remarks||'',value:draft.remarks||''}];s.history=[...(s.history||[]),{date:today(),text:'Record remark updated; previous text retained in remark history.'}]}
@@ -151,33 +165,36 @@ export default function App(){
  }
  async function commitStageChange(change,onOptimistic){
   const {student:s,to}=change,reason=change.lossReason,detail=String(change.lossReasonDetail||'').trim(),remarks=String(change.remarks||'').trim()
+  const finalChecklist=change.documentChecklist||s.documentChecklist||emptyDocumentChecklist()
+  const checklistComplete=hasCompleteDocuments(finalChecklist)
+  const actualStage=(to==='Documents Pending'&&checklistComplete)||(to==='All Done'&&checklistComplete&&s.stage==='ERP & Fees Assigned')?'All Done':to
+  const complete=actualStage==='All Done'
   const outcomes={'Walk-in Positive':'Positive','Walk-in Pending':'Pending','Walk-in Negative':'Negative','Walk-in Fees Concern':'Fees Concern','Walk-in Other Issue':'Other Issue','Walk-in Negative - Not Interested':'Negative - Not Interested','Walk-in Negative - Fees Concern':'Negative - Fees Concern','Walk-in Negative - Long Distance Concern':'Negative - Long Distance Concern','Walk-in Negative - Other Reason':'Negative - Other Reason'}
   const outcome=outcomes[to]||''
-  const lost=to==='Lost'||to==='Walk-in Negative - Not Interested'||['Negative','Fees Concern','Other Issue'].includes(outcome),complete=to==='All Done'
+  const lost=to==='Lost'||to==='Walk-in Negative - Not Interested'||['Negative','Fees Concern','Other Issue'].includes(outcome)
   if(lost&&!LOSS_REASONS.includes(reason))return setNotice('Choose a loss reason from the list.')
-  if(complete&&!hasCompleteDocuments(change.documentChecklist||s.documentChecklist))return setNotice('Complete the document checklist before marking this admission All Done.')
+  if(to==='All Done'&&!hasCompleteDocuments(finalChecklist))return setNotice('Complete the document checklist before marking this admission All Done.')
   if(lost&&reason==='Others'&&!detail)return setNotice('Explain the other loss reason.')
   if(!remarks)return setNotice('A remark is required for this stage.')
   if(!lost&&!complete&&(!change.followUp||change.followUp<=today()))return setNotice('Choose a future follow-up date.')
-  const directDocumentsPending=to==='Documents Pending'&&!isAdmissionStage(s.stage)&&s.stage!=='Lost'&&s.stage!=='All Done'
   if(isAdmissionStage(to)){
-   const allowed=directDocumentsPending|| (to==='Admission Form Taken'?['Walk-in Positive','Positive'].includes(s.stage):ADMISSION_STAGES[ADMISSION_STAGES.indexOf(to)-1]===s.stage)
+   const allowed=to==='Admission Form Taken'?s.stage==='Walk-in Positive':to==='All Done'&&s.stage==='ERP & Fees Assigned'&&checklistComplete||ADMISSION_STAGES[ADMISSION_STAGES.indexOf(to)-1]===s.stage
    if(!allowed)return setNotice('Move through admission stages in order, starting with Form Taken after a positive visit.')
-   if(!capacityLocation(s.board,s.grade))return setNotice('Choose a valid board and class before recording admission.')
+   if(!capacityLocation(s.board,s.grade,data))return setNotice('Choose a valid board and class before recording admission.')
   }
   if(lost&&isAdmissionStage(s.stage))return setNotice('A student with an admission form taken cannot be changed to lost.')
   if(CONTACT_STAGES.includes(to)&&isAdmissionStage(s.stage))return setNotice('An admission already in progress cannot return to contact status.')
-  const actualStage=lost?'Lost':to
+  const resolvedStage=lost?'Lost':actualStage
   const mutation=d=>{
    const r=d.students.find(x=>x.id===s.id),previousRemarks=r.remarks||''
-   r.stage=actualStage;r.formalitiesStage=isAdmissionStage(actualStage)?actualStage:''
+   r.stage=resolvedStage;r.formalitiesStage=isAdmissionStage(resolvedStage)?resolvedStage:''
    r.lossReason=lost?reason:'';r.lossReasonDetail=lost?detail:''
    if(outcome)r.walkInOutcome=outcome
    r.remarks=remarks;r.followUp=lost||complete?'':change.followUp
    if(to==='Documents Pending'||to==='All Done')r.documentChecklist=change.documentChecklist||r.documentChecklist||emptyDocumentChecklist()
    r.history=[...(r.history||[]),{date:today(),createdAt:new Date().toISOString(),text:`${outcome?`Walk-in: ${outcome}; `:''}${lost?`Marked Lost - ${reason}${detail?`: ${detail}`:''}`:`${to}${change.followUp?` - next follow-up ${change.followUp}`:''}`}; ${remarks}`}]
    if(!lost){d.followUps||=[];d.followUps.push({id:createId('FUP'),studentId:r.id,familyId:r.familyId,date:today(),completedAt:new Date().toISOString(),remarks,previousRemarks,nextFollowUp:r.followUp||''})}
-   if(to==='Admission Form Taken'||(to==='Documents Pending'&&directDocumentsPending)){d.admissions||=[];if(!d.admissions.some(a=>a.studentId===r.id&&String(a.academicYear||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')===String(d.settings.year||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')))d.admissions.push({id:createId('ADM'),studentId:r.id,familyId:r.familyId,academicYear:d.settings.year,confirmedAt:new Date().toISOString()})}
+   if(to==='Admission Form Taken'){d.admissions||=[];if(!d.admissions.some(a=>a.studentId===r.id&&String(a.academicYear||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')===String(d.settings.year||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s/g,'')))d.admissions.push({id:createId('ADM'),studentId:r.id,familyId:r.familyId,academicYear:d.settings.year,confirmedAt:new Date().toISOString()})}
    if(outcome){
     const familyRecord=d.families.find(x=>x.id===r.familyId)||{}
     let wi=r.walkInId&&d.walkIns.find(x=>x.id===r.walkInId)
@@ -185,11 +202,11 @@ export default function App(){
     Object.assign(wi,{outcome,remarks,followUp:r.followUp,status:'created'})
    }
   }
-  const finalChecklist=change.documentChecklist||s.documentChecklist||emptyDocumentChecklist(),messageStudent={...s,stage:actualStage,followUp:lost||complete?'':change.followUp,documentChecklist:finalChecklist},familyRecord=data.families.find(record=>record.id===s.familyId)||{}
-  const message=createWhatsAppDraft({family:familyRecord,students:[messageStudent],stage:actualStage,followUp:lost||complete?'':change.followUp,documentChecklist:finalChecklist})
+  const messageStudent={...s,stage:resolvedStage,followUp:lost||complete?'':change.followUp,documentChecklist:finalChecklist},familyRecord=data.families.find(record=>record.id===s.familyId)||{}
+  const message=createWhatsAppDraft({family:familyRecord,students:[messageStudent],stage:resolvedStage,followUp:lost||complete?'':change.followUp,documentChecklist:finalChecklist})
   const saved=await requireWhatsAppBeforeSave(message,()=>persistRecordMutation(mutation,`stage:${s.id}:${to}:${remarks}:${change.followUp||''}:${reason||''}:${detail}`,onOptimistic))
   if(!saved)return
-  setStageDraft(null);setFollowModal(null);setNotice(`${s.name}: ${lost?'Lost Admission':to} saved.`);return true
+  setStageDraft(null);setFollowModal(null);setNotice(`${s.name}: ${lost?'Lost Admission':resolvedStage} saved.`);return true
  }
  async function saveStageChange(e){e.preventDefault();if(stageDraft)await commitStageChange(stageDraft)}
  function follow(s){setFollowModal(s);setFollowDraft({to:s.stage,remarks:'',nextFollowUp:'',lossReason:s.lossReason||'',lossReasonDetail:s.lossReasonDetail||'',documentChecklist:s.documentChecklist||emptyDocumentChecklist()})}
@@ -288,6 +305,7 @@ export default function App(){
   if(!saved)return
   setWalk(null);setNotice('Visit linked successfully!')
  }
- if(!backendReady)return <BackendGate onLogin={submitSharedCode} busy={authBusy} error={authError} progress={migrationProgress}/>; return <AppShell page={page} setPage={setPage} onOpenRecords={openRecords} year={data.settings.year} years={data.academicYears||[]} onYearChange={value=>update(d=>{d.settings.year=value})} mobileNav={mobileNav} setMobileNav={setMobileNav} saveStatus={saveStatus} onAddEnquiry={()=>document.dispatchEvent(new Event('open-enquiry'))} onSignOut={signOut} overlays={<AppOverlays notice={notice} setNotice={setNotice} walk={walk} setWalk={setWalk} walkDraft={walkDraft} setWalkDraft={setWalkDraft} process={process} students={students} match={match} setMatch={setMatch} family={family} edit={edit} draft={draft} setDraft={setDraft} data={data} saveEdit={saveEdit} setEdit={setEdit} stageDraft={stageDraft} setStageDraft={setStageDraft} saveStageChange={saveStageChange} followModal={followModal} setFollowModal={setFollowModal} followDraft={followDraft} setFollowDraft={setFollowDraft} followCallLost={followCallLost} stageOptions={stageOptions} saveFollow={saveFollow} openEdit={openEdit} openWalk={openWalk} prepareWhatsApp={prepareWhatsApp} tomorrowDate={tomorrowDate} whatsAppDraft={whatsAppDraft} setWhatsAppDraft={setWhatsAppDraft} confirmWhatsAppSent={confirmWhatsAppSent} markWhatsAppOpened={markWhatsAppOpened} cancelWhatsApp={cancelWhatsApp}/>}><div className="content">{page==='New Enquiry'&&<div className="enquiry-fullscreen" role="dialog" aria-modal="true" aria-label="New enquiry"><EnquiryWizard form={form} setForm={changeEnquiryForm} save={submitEnquiry} saving={enquirySaving} close={closeForms} errors={enquiryErrors} clearErrors={()=>setEnquiryErrors({})} academicYear={data.settings.year} heardSources={data.settings.heardSources||HEARD_SOURCES}/></div>}{page==='Dashboard'&&<Dashboard data={data} filtered={dashboardFiltered} filters={filters} setFilters={setFilters} openEnquiries={openEnquiries} openFollowups={openFollowups} setPage={setPage}/ >}{page==='Enquiries & Follow-ups'&&<Enquiries students={data.students} data={data} walkIns={data.walkIns} openWalk={openWalk} search={search} setSearch={setSearch} stage={stage} setStage={setStageFilter} source={source} setSource={setSourceFilter} preset={enquiryPreset} open={openEdit} follow={follow} onStage={setStage} onMerge={mergeLeads}/>}{page==='Capacity Planning'&&<CapacityScreen data={data} update={update}/>}</div>
+ if(publicPortalCode)return <PublicEnquiry schoolCode={publicPortalCode} groupCodes={publicGroupCodes}/>;
+ if(!backendReady)return <BackendGate onLogin={submitSharedCode} busy={authBusy} error={authError} progress={migrationProgress}/>; return <AppShell page={page} setPage={setPage} onOpenRecords={openRecords} year={data.settings.year} years={data.academicYears||[]} onYearChange={value=>update(d=>{d.settings.year=value})} mobileNav={mobileNav} setMobileNav={setMobileNav} saveStatus={saveStatus} onAddEnquiry={()=>document.dispatchEvent(new Event('open-enquiry'))} onShareEnquiry={shareParentLink} schoolName={data.settings.schoolName||data.school?.name} onSignOut={signOut} overlays={<AppOverlays notice={notice} setNotice={setNotice} walk={walk} setWalk={setWalk} walkDraft={walkDraft} setWalkDraft={setWalkDraft} process={process} students={students} match={match} setMatch={setMatch} family={family} edit={edit} draft={draft} setDraft={setDraft} data={data} saveEdit={saveEdit} setEdit={setEdit} stageDraft={stageDraft} setStageDraft={setStageDraft} saveStageChange={saveStageChange} followModal={followModal} setFollowModal={setFollowModal} followDraft={followDraft} setFollowDraft={setFollowDraft} followCallLost={followCallLost} stageOptions={stageOptions} saveFollow={saveFollow} openEdit={openEdit} openWalk={openWalk} prepareWhatsApp={prepareWhatsApp} tomorrowDate={tomorrowDate} whatsAppDraft={whatsAppDraft} setWhatsAppDraft={setWhatsAppDraft} confirmWhatsAppSent={confirmWhatsAppSent} markWhatsAppOpened={markWhatsAppOpened} cancelWhatsApp={cancelWhatsApp}/>}><div className="content">{page==='New Enquiry'&&<div className="enquiry-fullscreen" role="dialog" aria-modal="true" aria-label="New enquiry"><EnquiryWizard form={form} setForm={changeEnquiryForm} save={submitEnquiry} saving={enquirySaving} close={closeForms} errors={enquiryErrors} clearErrors={()=>setEnquiryErrors({})} academicYear={data.settings.year} heardSources={data.settings.heardSources||HEARD_SOURCES} classOptions={enquiryClassConfig.classes} boardsForGrade={enquiryClassConfig.boardsFor}/></div>}{page==='Dashboard'&&<Dashboard data={data} filtered={dashboardFiltered} filters={filters} setFilters={setFilters} openEnquiries={openEnquiries} openFollowups={openFollowups} setPage={setPage}/ >}{page==='Enquiries & Follow-ups'&&<Enquiries students={data.students} data={data} walkIns={data.walkIns} openWalk={openWalk} search={search} setSearch={setSearch} stage={stage} setStage={setStageFilter} source={source} setSource={setSourceFilter} preset={enquiryPreset} open={openEdit} follow={follow} onStage={setStage} onMerge={mergeLeads}/>}{page==='Capacity Planning'&&<CapacityScreen data={data} update={update}/>}</div>
 </AppShell>
 }

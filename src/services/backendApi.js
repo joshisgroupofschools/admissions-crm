@@ -35,6 +35,8 @@ async function request(payload){
 }
 
 export const backendApi={
+  publicEnquiry:(schoolCode,payload)=>request({action:'public.enquiry',schoolCode,...payload}),
+  publicConfiguration:(schoolCode,groupCodes=[])=>request({action:'public.configuration',schoolCode,groupCodes}),
   login:code=>request({action:'login',code:String(code||''),includeBootstrap:true}),
   logout:token=>request({action:'logout',token}),
   bootstrap:token=>request({action:'records.bootstrap',token}),
@@ -42,6 +44,7 @@ export const backendApi={
   get:(token,entity,id)=>request({action:'records.get',token,entity,id}),
   create:(token,entity,record,idempotencyKey)=>request({action:'records.create',token,entity,record,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
   createBatch:(token,entity,records,idempotencyKey)=>request({action:'records.createBatch',token,entity,records,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
+  createBundle:(token,recordsByEntity,idempotencyKey)=>request({action:'records.createBundle',token,recordsByEntity,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
   update:(token,entity,id,patch,expectedVersion,idempotencyKey)=>request({action:'records.update',token,entity,id,patch,expectedVersion,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
   delete:(token,entity,id,expectedVersion,idempotencyKey)=>request({action:'records.delete',token,entity,id,expectedVersion,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
 }

@@ -16,13 +16,13 @@ function initializeBackendDatabase_() {
 
 function ensureCurrentSchema_() {
   const props=PropertiesService.getScriptProperties();
-  if(props.getProperty('SCHEMA_VERSION')==='2')return;
+  if(props.getProperty('SCHEMA_VERSION')==='4')return;
   const lock=LockService.getScriptLock();
   lock.waitLock(20000);
   try{
-    if(props.getProperty('SCHEMA_VERSION')==='2')return;
+    if(props.getProperty('SCHEMA_VERSION')==='4')return;
     ensureTables_(spreadsheet_());
-    props.setProperty('SCHEMA_VERSION','2');
+    props.setProperty('SCHEMA_VERSION','4');
   }finally{lock.releaseLock();}
 }
 
@@ -84,6 +84,71 @@ function seedSchoolConfiguration_(ss) {
   ];
   settings.forEach(([key,value]) => upsertSetting_(ss, school.id, key, value, now));
   return {schoolId:school.id, academicYearIds:yearIds, structureCounts:structure};
+}
+
+// Idempotent, private admin operation used to establish the requested school portals.
+function provisionAdditionalSchoolPortals_(){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const now=nowIso_(),joshi=findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
+    if(!joshi)throw apiError_('SCHOOL_NOT_CONFIGURED','The existing school is not configured.');
+    const primary=findByField_('StaffUsers','username','shared-staff')[0];
+    if(!primary)throw apiError_('STAFF_NOT_CONFIGURED','The existing 2028 portal user is missing.');
+    const primaryRecord=readRecord_('StaffUsers',primary.id).record;
+    primaryRecord.schoolId=joshi.id;primaryRecord.groupScopeJSON=[];primaryRecord.updatedAt=now;
+    const primaryFound=readRecord_('StaffUsers',primary.id);primaryFound.sheet.getRange(primaryFound.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',primaryRecord)]);
+    const joshiGroups=findByField_('SchoolStructure','schoolId',joshi.id).filter(row=>row.entityType==='group');
+    provisionPortalUser_('portal-2029','2029',joshi.id,joshiGroups.filter(row=>row.code!=='group:eurokids').map(row=>row.code),'school-admin',now);
+    provisionPortalUser_('portal-2030','2030',joshi.id,joshiGroups.filter(row=>row.code==='group:eurokids').map(row=>row.code),'school-admin',now);
+    const kakatiya=provisionSchoolPortal_({name:'Kakatiya School',code:'KAKATIYA-SCHOOL',portalUser:'portal-kakatiya',accessCode:'2025',groupCode:'group:kakatiya-school',groupName:'Kakatiya School',gradeLimit:10,count:20},now);
+    const gayatri=provisionSchoolPortal_({name:'Sri Gayatri School',code:'SRI-GAYATRI-SCHOOL',portalUser:'portal-sri-gayatri',accessCode:'2026',groupCode:'group:sri-gayatri-school',groupName:'Sri Gayatri School',gradeLimit:7,count:5},now);
+    clearBootstrapCache_();
+    return{ok:true,portals:[{name:'Joshi’s Vidyaniketan',code:'2028',groups:'All current groups'},{name:'Joshi’s Vidyaniketan',code:'2029',groups:'All except EUROKIDS'},{name:'Joshi’s Vidyaniketan',code:'2030',groups:'EUROKIDS only'},kakatiya, gayatri]};
+  }finally{lock.releaseLock();}
+}
+
+function provisionPortalUser_(username,code,schoolId,groupScope,role,now){
+  let user=findByField_('StaffUsers','username',username)[0];
+  const record=user?readRecord_('StaffUsers',user.id).record:{id:newId_(),username,role,status:'active',createdAt:now};
+  record.passwordSalt=newId_()+newId_();record.passwordHash=sharedCodeHash_(code,record.passwordSalt);record.passwordIterations=PASSWORD_ITERATIONS;
+  record.schoolId=schoolId;record.groupScopeJSON=groupScope;record.role=role;record.status='active';record.updatedAt=now;
+  const sheet=tableSheet_('StaffUsers');
+  if(user){const found=readRecord_('StaffUsers',user.id);found.sheet.getRange(found.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',record)])}
+  else sheet.appendRow(recordToRow_('StaffUsers',record));
+  return record;
+}
+
+function provisionSchoolPortal_(spec,now){
+  let school=findByField_('Schools','code',spec.code)[0];
+  if(!school){school={id:newId_(),name:spec.name,code:spec.code,status:'active',createdAt:now,updatedAt:now};tableSheet_('Schools').appendRow(recordToRow_('Schools',school))}
+  const yearIds={};
+  ['2026-27','2027-28'].forEach((label,index)=>{
+    let row=findByField_('AcademicYears','label',label).find(item=>item.schoolId===school.id);
+    if(!row){row={id:newId_(),schoolId:school.id,label,startDate:'',endDate:'',status:index?'planning':'historical',isCurrent:!!index,createdAt:now,updatedAt:now};tableSheet_('AcademicYears').appendRow(recordToRow_('AcademicYears',row))}
+    yearIds[label]=row.id;
+  });
+  const structure=findByField_('SchoolStructure','schoolId',school.id),byCode=new Map(structure.map(row=>[row.code,row]));
+  const ensure=(type,parent,code,name,order,extra={})=>{
+    let row=byCode.get(code);
+    if(!row){row={id:newId_(),schoolId:school.id,entityType:type,parentId:parent||'',code,name,sortOrder:order,isActive:true,promotesToId:'',externalExit:false,createdAt:now,updatedAt:now,...extra};tableSheet_('SchoolStructure').appendRow(recordToRow_('SchoolStructure',row));byCode.set(code,row)}
+    return row;
+  };
+  const board=ensure('board','',`board:${spec.code.toLowerCase()}`,'SSC',1),undecided=ensure('board','','board:not-yet-decided','Not Yet Decided',2);
+  const group=ensure('group',board.id,spec.groupCode,spec.groupName,1);
+  const grades=['Nursery','LKG','UKG',...Array.from({length:spec.gradeLimit},(_,i)=>`SSC ${i+1}`)];
+  const classes=grades.map((grade,index)=>({grade,row:ensure('class',group.id,`class:${spec.code.toLowerCase()}:${grade.toLowerCase().replace(/\s+/g,'-')}`,grade,index+1)}));
+  classes.forEach((item,index)=>{const next=classes[index+1]?.row;item.row.promotesToId=next?.id||'';item.row.externalExit=!next;const found=readRecord_('SchoolStructure',item.row.id);found.sheet.getRange(found.row,1,1,TABLES.SchoolStructure.length).setValues([recordToRow_('SchoolStructure',item.row)])});
+  const targets=tableSheet_('CapacityPlan');
+  classes.forEach((item,index)=>{
+    const existing=findByField_('CapacityPlan','classId',item.row.id).find(row=>row.academicYearId===yearIds['2027-28']);
+    if(existing)return;
+    const incoming=index===0?0:spec.count;
+    const record={id:`CP-${school.id}-${item.row.id}`,schoolId:school.id,academicYearId:yearIds['2027-28'],groupId:group.id,classId:item.row.id,priorStrength:0,priorLeft:0,joined:0,currentStrength:spec.count,promotedOut:spec.count,promotedIn:incoming,opening:incoming,expectedLeave:0,capacity:0,rooms:0,crmDataJSON:{priorStrength:0,priorLeft:0,joined:0,currentStrength:spec.count,promotedOut:spec.count,promotedIn:incoming,opening:incoming,expectedLeave:0,capacity:0,rooms:0}};
+    targets.appendRow(recordToRow_('CapacityPlan',record));
+  });
+  [['schoolName',spec.name],['year','2027-28'],['heardSources',['Word of Mouth','Social Media','Banners / Flex','Referred by Parent / Staff']],['backendMigrationComplete',true]].forEach(([key,value])=>upsertSetting_(spreadsheet_(),school.id,key,value,now));
+  provisionPortalUser_(spec.portalUser,spec.accessCode,school.id,[spec.groupCode],'school-admin',now);
+  return{name:spec.name,code:spec.accessCode,classes:classes.length,strengthPerClass:spec.count,academicYear:'2026-27 actual; promoted into 2027-28'};
 }
 
 function createSchoolStructure_(schoolId, now) {

@@ -45,8 +45,7 @@ export function createWhatsAppDraft({family={},students=[],stage='New Lead',foll
   const receivedNames=ADMISSION_DOCUMENTS.filter(document=>received.has(document.id)).map(document=>document.label)
   const missingNames=ADMISSION_DOCUMENTS.filter(document=>!received.has(document.id)&&!notApplicable.has(document.id)).map(document=>`${document.label}${document.optional?' (if applicable)':''}`)
   const receivedText=receivedNames.length?receivedNames.join(', '):'None recorded yet'
-  const missingText=missingNames.length?missingNames.join(', '):'None'
-  body=`We have received these documents for ${learners}: ${receivedText}.\n\nThese documents are still pending: ${missingText}.\n\nPlease submit the pending documents as early as possible so we can complete the admission. We will follow up${date?` on ${date}`:''}.`
+  body=missingNames.length?`We have received these documents for ${learners}: ${receivedText}.\n\nThese documents are still pending: ${missingNames.join(', ')}.\n\nPlease submit the pending documents as early as possible so we can complete the admission. We will follow up${date?` on ${date}`:''}.`:`All required documents for ${learners} have been received. The admission formalities are complete. Welcome to Joshi's Vidyaniketan! We look forward to being part of your child's learning journey.`
  }else if(stage==='All Done')body=`The admission formalities for ${learners} are complete. Welcome to Joshi's Vidyaniketan! We look forward to being part of your child's learning journey.`
  else body=`Thank you for speaking with Joshi's Vidyaniketan about ${learners}. We have noted your update.${next}`
 

@@ -11,10 +11,12 @@ const stripInternal=record=>{const result={...record};delete result._backendVers
 export async function loadBackendState(token,initialBootstrap=null){
   const response=initialBootstrap||await backendApi.bootstrap(token)
   const result=response.tables||{}
-  const school=result.Schools.find(row=>row.code==='JOSHI-VIDYANIKETAN')||result.Schools[0]
+  const school=result.Schools[0]
   if(!school)throw new Error('The school setup is missing from the shared database.')
   const config={school,years:result.AcademicYears,structure:result.SchoolStructure,settings:result.SchoolSettings}
   const data=makeInitialData()
+  data.school=school
+  data.schoolStructure=config.structure
   data.academicYears=(result.AcademicYears||[]).filter(row=>row.schoolId===school.id)
   const fromRows=(table)=>result[table].map(row=>{
     const source=row.crmDataJSON&&typeof row.crmDataJSON==='object'?copy(row.crmDataJSON):fallbackUiRow(table,row,config)
@@ -26,6 +28,9 @@ export async function loadBackendState(token,initialBootstrap=null){
     const key={Families:'families',Students:'students',WalkIns:'walkIns',FollowUps:'followUps',Admissions:'admissions',Retention:'retention',RetentionHistory:'retentionHistory',PromotionHistory:'promotionHistory'}[table]
     data[key]=fromRows(table)
   }
+  const structureById=new Map(config.structure.map(row=>[row.id,row]))
+  const studentRowById=new Map((result.Students||[]).map(row=>[row.id,row]))
+  data.students=data.students.map(student=>{const row=studentRowById.get(student.id),cls=structureById.get(row?.classId),group=structureById.get(cls?.parentId),board=structureById.get(group?.parentId);return group?{...student,group:group.name,groups:[group.name],board:normalizeBoard(board?.name||student.board)}:student})
   data.walkInMappings=fromRows('WalkInLinks')
   const childrenByWalk=new Map()
   for(const row of result.WalkInChildren){const child=row.crmDataJSON&&typeof row.crmDataJSON==='object'?copy(row.crmDataJSON):fallbackUiRow('WalkInChildren',row,config);const list=childrenByWalk.get(row.walkInId)||[];list[Number(row.position)||0]=child;childrenByWalk.set(row.walkInId,list)}
@@ -45,6 +50,8 @@ export async function loadBackendState(token,initialBootstrap=null){
   for(const row of result.SchoolSettings){
     try{data.settings[row.settingKey]=typeof row.valueJSON==='string'?JSON.parse(row.valueJSON):row.valueJSON}catch{data.settings[row.settingKey]=row.valueJSON}
   }
+  data.settings.schoolName=data.settings.schoolName||school.name
+  if(data.settings.currentAcademicYear&&!data.settings.year)data.settings.year=data.settings.currentAcademicYear
   syncCapacityAdmissions(data)
   const normalized=normalizeSavedData(data)
   return {data:normalized,config,rows:result,counts:businessCounts(normalized)}
@@ -84,7 +91,7 @@ function structureIndexes(config){
     for(const [key,id] of classes){if(key.endsWith(`|${norm(name)}`)){const cls=config.structure.find(c=>c.id===id),g=groupRecords.get(cls?.parentId),b=config.structure.find(c=>c.id===g?.parentId);if(norm(b?.name)===norm(normalized))return id}}
     return ''
   }
-  const groupId=(board,grade)=>groupFor(normalizeBoard(board),grade).map(g=>groups.get(norm(g))).find(Boolean)||''
+  const groupId=(board,grade)=>{const known=groupFor(normalizeBoard(board),grade).map(g=>groups.get(norm(g))).find(Boolean);if(known)return known;const cls=classRecord(board,grade);return config.structure.find(row=>row.entityType==='class'&&row.id===cls)?.parentId||''}
   return{boards,groups,classes,groupId,classId:classRecord}
 }
 
@@ -200,42 +207,37 @@ async function syncSnapshot(nextData){
   const byId=table=>new Map((current[table]||[]).map(record=>[record.id,record]))
   const remoteRows=backendContext.records
   const order=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings']
-  const updates=[]
+  const updates=[],pendingBundle={}
   let createError=null
-  try{for(const table of order){
-    const oldById=byId(table),newRows=desired[table]||[]
-    const pendingCreates=[]
-    for(const record of newRows){
-      const old=oldById.get(record.id)
-      const remote=remoteRows.get(`${table}|${record.id}`)
-      if(!remote){
-        if(isRemoteDeleteConflict(`${table}|${record.id}`,Boolean(old),initialRemoteIds))throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
-        pendingCreates.push(record)
-        continue
+  try{
+    for(const table of order){
+      const oldById=byId(table),newRows=desired[table]||[],pendingCreates=[]
+      for(const record of newRows){
+        const old=oldById.get(record.id),remote=remoteRows.get(`${table}|${record.id}`)
+        if(!remote){
+          if(isRemoteDeleteConflict(`${table}|${record.id}`,Boolean(old),initialRemoteIds))throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
+          pendingCreates.push(record);continue
+        }
+        const same=table==='SchoolSettings'?JSON.stringify(remote.valueJSON)===JSON.stringify(record.valueJSON):JSON.stringify(remote.crmDataJSON)===JSON.stringify(record.crmDataJSON)
+        if(same)continue
+        if(!old)throw new Error(`The shared ${table} record ${record.id} changed on another device. Refresh before saving.`)
+        const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
+        updates.push((async()=>{
+          const saved=await backendApi.update(token,table,record.id,Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id')),version,`live-update-${table}-${record.id}-${newIdempotencyKey()}`)
+          versions.set(`${table}|${record.id}`,Number(saved.item?.version||version+1));remoteRows.set(`${table}|${record.id}`,saved.item)
+        })())
       }
-      const same=table==='SchoolSettings'
-        ? JSON.stringify(remote.valueJSON)===JSON.stringify(record.valueJSON)
-        : JSON.stringify(remote.crmDataJSON)===JSON.stringify(record.crmDataJSON)
-      if(same)continue
-      if(!old)throw new Error(`The shared ${table} record ${record.id} changed on another device. Refresh before saving.`)
-      const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
-      // Updates target records that already exist, so they can overlap with
-      // independent table writes. The server's LockService still serializes
-      // sheet mutations; overlapping requests avoid paying a full browser
-      // network round trip for every table one after another.
-      updates.push((async()=>{
-        const saved=await backendApi.update(token,table,record.id,Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id')),version,`live-update-${table}-${record.id}-${newIdempotencyKey()}`)
-        versions.set(`${table}|${record.id}`,Number(saved.item?.version||version+1));remoteRows.set(`${table}|${record.id}`,saved.item)
-      })())
+      if(pendingCreates.length)pendingBundle[table]=pendingCreates
     }
-    for(let index=0;index<pendingCreates.length;index+=10){
-      const batch=pendingCreates.slice(index,index+10)
-      const saved=await backendApi.createBatch(token,table,batch,`live-create-${table}-${batch[0].id}-${newIdempotencyKey()}`)
-      if(!Array.isArray(saved.items)||saved.items.length!==batch.length)throw new Error(`The shared database returned an incomplete ${table} save.`)
-      for(const item of saved.items){const key=`${table}|${item.id}`;versions.set(key,Number(item.version||1));remoteRows.set(key,item);initialRemoteIds.add(key)}
+    if(Object.keys(pendingBundle).length){
+      const saved=await backendApi.createBundle(token,pendingBundle,`live-create-bundle-${newIdempotencyKey()}`)
+      for(const [table,result] of Object.entries(saved.tables||{})){
+        const rows=result.items||[]
+        if(rows.length!==(pendingBundle[table]||[]).length)throw new Error(`The shared database returned an incomplete ${table} save.`)
+        for(const item of rows){const key=`${table}|${item.id}`;versions.set(key,Number(item.version||1));remoteRows.set(key,item);initialRemoteIds.add(key)}
+      }
     }
-  }}catch(error){createError=error}
-  const updateResults=await Promise.allSettled(updates)
+  }catch(error){createError=error}  const updateResults=await Promise.allSettled(updates)
   if(createError)throw createError
   const failedUpdate=updateResults.find(result=>result.status==='rejected')
   if(failedUpdate)throw failedUpdate.reason

@@ -13,7 +13,8 @@ export function normalizeSavedData(saved={}){
   data.academicYears=Array.isArray(data.academicYears)?data.academicYears.filter(isRecord):[]
   data.settings.heardSources=Array.isArray(data.settings.heardSources)?data.settings.heardSources.filter(value=>typeof value==='string'&&value.trim()):[...HEARD_SOURCES]
   const savedCapacity=data.capacityPlan&&typeof data.capacityPlan==='object'?data.capacityPlan:{}
-  data.capacityPlan=Object.fromEntries(Object.entries(defaults.capacityPlan).map(([group,rows])=>[group,Object.fromEntries(Object.entries(rows).map(([grade,row])=>[grade,{...row,...(savedCapacity[group]?.[grade]||{})}]))]))
+  const capacityGroupIds=new Set([...Object.keys(defaults.capacityPlan),...Object.keys(savedCapacity)])
+  data.capacityPlan=Object.fromEntries([...capacityGroupIds].map(group=>{const rows={...(defaults.capacityPlan[group]||{}),...(savedCapacity[group]||{})};return[group,Object.fromEntries(Object.entries(rows).map(([grade,row])=>[grade,{...(defaults.capacityPlan[group]?.[grade]||{}),...row}]))]}))
   data.capacityRemarks=data.capacityRemarks&&typeof data.capacityRemarks==='object'?data.capacityRemarks:{}
 
   data.students=data.students.filter(student=>!student.id?.startsWith('ENQ-DEMO-'))
@@ -29,7 +30,7 @@ export function normalizeSavedData(saved={}){
     student.grade=String(student.grade||'')
     student.stage=String(student.stage||'New Lead')
     student.board=normalizeBoard(student.board)
-    student.groups=groupFor(student.board,student.grade)
+    student.groups=resolvedGroups(data.schoolStructure,student.board,student.grade)
     student.history=Array.isArray(student.history)?student.history:[]
     student.heard=Array.isArray(student.heard)?student.heard:[]
     if(student.walkInId&&!WALK_IN_OUTCOMES.includes(student.walkInOutcome))student.walkInOutcome='Pending'
@@ -57,6 +58,18 @@ export function normalizeSavedData(saved={}){
   }
   syncCapacityAdmissions(data)
   return data
+}
+
+function resolvedGroups(structure,board,grade){
+  if(!Array.isArray(structure)||!structure.length)return groupFor(board,grade)
+  let name=String(grade||''),normalized=String(board||'').toLowerCase()
+  if(/^Grade\s+\d+$/i.test(name))name=`${normalized==='eurokids'?'':normalized.toUpperCase()+' '}${name.match(/\d+/)[0]}`
+  if(normalized==='eurokids'&&name==='LKG')name='E.Jr'
+  if(normalized==='eurokids'&&name==='UKG')name='E.Sr'
+  if(normalized==='ssc'&&name==='E.Jr')name='LKG'
+  if(normalized==='ssc'&&name==='E.Sr')name='UKG'
+  const cls=structure.find(row=>row.entityType==='class'&&row.name.toLowerCase()===name.toLowerCase()),group=cls&&structure.find(row=>row.entityType==='group'&&row.id===cls.parentId)
+  return group?[group.name]:groupFor(board,grade)
 }
 
 export function aggregateWalkInOutcome(childOutcomes,currentOutcome='Pending'){

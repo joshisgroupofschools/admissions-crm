@@ -24,7 +24,7 @@ function issueSessionLocked_(user){
   const found=readRecord_('StaffUsers',user.id);
   user.lastLoginAt=now;user.updatedAt=now;
   found.sheet.getRange(found.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',user)]);
-  return{token,expiresAt:session.expiresAt,user:{id:user.id,role:user.role}};
+  return{token,expiresAt:session.expiresAt,user:{id:user.id,role:user.role,schoolId:user.schoolId,groupScopeJSON:user.groupScopeJSON||[]}};
 }
 
 function createSession_(user){
@@ -37,20 +37,19 @@ function login_(body) {
   if (!/^\d{4,10}$/.test(code)) throw apiError_('INVALID_CREDENTIALS','The access code is incorrect.');
   const propertyKey = 'LOGIN_FAIL_SHARED_CODE';
   const props = PropertiesService.getScriptProperties();
-  const user = findByField_('StaffUsers','username','shared-staff').find(row=>row.status==='active');
-  if(!user)throw apiError_('STAFF_NOT_CONFIGURED','The staff account is not configured.');
+  const users = findByField_('StaffUsers','status','active');
+  if(!users.length)throw apiError_('STAFF_NOT_CONFIGURED','The staff account is not configured.');
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const latest = JSON.parse(props.getProperty(propertyKey)||'{"count":0,"blockedUntil":0}');
     if(Number(latest.blockedUntil||0)>Date.now())throw apiError_('LOGIN_RATE_LIMIT','Too many failed sign-in attempts. Try again later.');
-    const legacyHash=Number(user.passwordIterations||0)!==PASSWORD_ITERATIONS;
-    const valid=legacyHash?code==='2028':verifySharedCode_(user,code);
-    if (!valid) {
-      const count = Number(latest.count||0)+1;
-      props.setProperty(propertyKey,JSON.stringify({count,blockedUntil:count>=LOGIN_MAX_FAILURES?Date.now()+LOGIN_LOCK_MS:0}));
+    const user=users.find(candidate=>Number(candidate.passwordIterations||0)===PASSWORD_ITERATIONS&&verifySharedCode_(candidate,code))||users.find(candidate=>candidate.username==='shared-staff'&&Number(candidate.passwordIterations||0)!==PASSWORD_ITERATIONS&&code==='2028');
+    if(!user){
+      const count=Number(latest.count||0)+1;props.setProperty(propertyKey,JSON.stringify({count,blockedUntil:count>=LOGIN_MAX_FAILURES?Date.now()+LOGIN_LOCK_MS:0}));
       throw apiError_('INVALID_CREDENTIALS','The access code is incorrect.');
     }
+    const legacyHash=Number(user.passwordIterations||0)!==PASSWORD_ITERATIONS;
     props.deleteProperty(propertyKey);
     if(legacyHash){
       const found=readRecord_('StaffUsers',user.id),now=nowIso_();

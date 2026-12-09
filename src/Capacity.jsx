@@ -1,19 +1,8 @@
 ﻿import {useEffect,useRef,useState} from 'react'
 import {X} from 'lucide-react'
-import {CAPACITY_GROUPS,boardCapacity,capacityRows,groupCapacity,groupScopeTotals,normalizeCapacityRow} from './capacityData'
+import {capacityGroupsFor,boardCapacity,capacityRows,groupCapacity,groupScopeTotals,normalizeCapacityRow} from './capacityData'
 import {classLabel} from './helpers'
 
-const boards=['SSC','EUROKIDS','CBSE']
-const scopes=[
- {id:'ALL',label:'All boards',type:'all'},
- {id:'GROUPS',label:'All groups',type:'groups'},
- {id:'ssc-kg',label:'SSC KG',type:'group'},
- {id:'ssc-1-5',label:'SSC 1-5',type:'group'},
- {id:'ssc-6-10',label:'SSC 6-10',type:'group'},
- {id:'eurokids',label:'EUROKIDS',type:'group'},
- {id:'cbse-1-5',label:'CBSE 1-5',type:'group'},
- {id:'cbse-6-10',label:'CBSE 6-10',type:'group'},
-]
 const totalKeys=['priorStrength','priorPromotedOut','priorLeft','priorPromotedIn','opening2627','joined','currentStrength','promotedOut','promotedIn','expectedLeave','expectedRetained','capacity','admissionsNeeded','admissionsGot','strength2728','admissionsYet']
 const editable=['priorStrength','priorLeft','joined','currentStrength','promotedOut','promotedIn','opening','expectedLeave','capacity','rooms']
 const money=n=>Number(n||0).toLocaleString('en-IN')
@@ -62,6 +51,7 @@ const metricValue=(values,key)=>Number(values[key]||0)
 const signed=(values,key,sign)=>sign==='minus'?minus(metricValue(values,key)):sign==='plus'?(metricValue(values,key)===0?'0':`+${money(metricValue(values,key))}`):money(metricValue(values,key))
 
 export function CapacityScreen({data,update}){
+ const groups=capacityGroupsFor(data),boards=[...new Set(groups.map(group=>group.board))],scopes=[{id:'ALL',label:'All boards',type:'all'},{id:'GROUPS',label:'All groups',type:'groups'},...groups.map(group=>({id:group.id,label:group.name,type:'group'}))]
  const [scope,setScope]=useState('GROUPS')
  const [groupId,setGroupId]=useState('')
  const [selected,setSelected]=useState(null)
@@ -69,10 +59,10 @@ export function CapacityScreen({data,update}){
  const matrixWrap=useRef(null)
  useEffect(()=>{if(matrixWrap.current)matrixWrap.current.scrollLeft=0;setShowFull(false)},[scope])
  const boardTotals=Object.fromEntries(boards.map(name=>[name,boardCapacity(data,name)]))
- const groupTotals=CAPACITY_GROUPS.map(group=>({...groupCapacity(data,group.id),group}))
+ const groupTotals=groups.map(group=>({...groupCapacity(data,group.id),group}))
  const groupGrandTotal=groupScopeTotals(data)
  const boardGrandTotal=sumGroups(Object.values(boardTotals))
- const selectedGroup=CAPACITY_GROUPS.find(group=>group.id===groupId)
+ const selectedGroup=groups.find(group=>group.id===groupId)
  const selectedSummary=groupTotals.find(item=>item.group.id===groupId)
  const classValues=selectedGroup?capacityRows(data,selectedGroup.id):[]
  const selectedScope=scopes.find(item=>item.id===scope)

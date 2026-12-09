@@ -18,6 +18,18 @@ test('starts with the supplied capacity plan and no invented student records',()
   assert.equal(CAPACITY_GROUPS.flatMap(group=>capacityRows(data,group.id)).reduce((n,row)=>n+row.priorStrength,0),1394)
 })
 
+test('custom school class strengths survive normalization and remain grouped under that school structure',()=>{
+  const data=makeInitialData(),schoolId='school-kakatiya',board={id:'board-kakatiya',schoolId,entityType:'board',name:'SSC'},group={id:'group-kakatiya',schoolId,entityType:'group',name:'Kakatiya School',code:'group:kakatiya-school',parentId:board.id},nursery={id:'class-kakatiya-nursery',schoolId,entityType:'class',name:'Nursery',parentId:group.id},gradeOne={id:'class-kakatiya-grade-one',schoolId,entityType:'class',name:'SSC 1',parentId:group.id}
+  data.school={id:schoolId,name:'Kakatiya School',code:'KAKATIYA-SCHOOL'};data.schoolStructure=[board,group,nursery,gradeOne]
+  data.capacityPlan={'kakatiya-school':{Nursery:{currentStrength:20,promotedOut:20,opening:0},'SSC 1':{currentStrength:20,promotedIn:20,opening:20}}}
+  data.students=[{id:'ENQ-kakatiya-child',familyId:'FAM-kakatiya-child',name:'Child',grade:'Grade 1',board:'SSC',stage:'New Lead'}]
+  const normalized=normalizeSavedData(data)
+  assert.equal(normalized.capacityPlan['kakatiya-school'].Nursery.currentStrength,20)
+  assert.equal(normalized.capacityPlan['kakatiya-school']['SSC 1'].opening,20)
+  assert.deepEqual(normalized.students[0].groups,['Kakatiya School'])
+  assert.equal(groupCapacity(normalized,'kakatiya-school').currentStrength,40)
+})
+
 test('school actual strength comes from the existing capacity plan, not the empty retention roster',()=>{
   const data=makeInitialData()
   const summedCurrentStrength=CAPACITY_GROUPS.flatMap(group=>capacityRows(data,group.id)).reduce((sum,row)=>sum+row.currentStrength,0)

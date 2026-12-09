@@ -13,9 +13,11 @@ function YesNo({label,value,onChange,name,error}){
  return <fieldset className="enquiry-choice-field"><legend>{label}</legend><div className="enquiry-choice-options">{[['Yes',true],['No',false]].map(([text,choice])=><label key={text} className={`enquiry-choice ${value===choice?'selected':''}`}><input type="radio" name={name} checked={value===choice} onChange={()=>onChange(choice)}/><span>{text}</span></label>)}</div><FieldError>{error}</FieldError></fieldset>
 }
 
-export function EnquiryWizard({form,setForm,save,saving=false,close,heardSources=HEARD_SOURCES,academicYear='',errors={},clearErrors=()=>{}}){
+export function EnquiryWizard({form,setForm,save,saving=false,close,heardSources=HEARD_SOURCES,academicYear='',errors={},clearErrors=()=>{},classOptions=CLASSES,boardsForGrade=boardsFor}){
  const children=form.children||[{}]
  const [collapsed,setCollapsed]=useState({})
+ const [step,setStep]=useState(0)
+ const [stepError,setStepError]=useState('')
  const savingRef=useRef(false)
  const parentRef=useRef(null)
  useEffect(()=>{parentRef.current?.focus({preventScroll:true})},[])
@@ -36,18 +38,18 @@ export function EnquiryWizard({form,setForm,save,saving=false,close,heardSources
   if(!saved)savingRef.current=false
  }
  return <main className="enquiry-page">
-  <header className="enquiry-page-header"><button type="button" className="enquiry-back" onClick={close} disabled={saving}><ArrowLeft size={16}/> Back to Admissions</button><div><h1>New Enquiry</h1><p>Academic Year {academicYear}</p></div></header>
+   <header className="enquiry-page-header"><button type="button" className="enquiry-back" onClick={close} disabled={saving}><ArrowLeft size={16}/> Back to Admissions</button><div><h1>New Enquiry</h1><p>Step {step+1} of 3 · Academic Year {academicYear}</p></div></header>
   <form className="enquiry-page-form enquiry-form" onSubmit={submit} noValidate>
-   <section className="enquiry-section" aria-labelledby="family-heading"><h2 id="family-heading">Family Details</h2><div className="enquiry-family-grid">
+   {step===0&&<section className="enquiry-section" aria-labelledby="family-heading"><h2 id="family-heading">Family Details</h2><div className="enquiry-family-grid">
     <label>Father / Guardian Name<input ref={parentRef} autoFocus value={form.parent||''} onChange={event=>changeForm({...form,parent:event.target.value})} placeholder="Enter parent or guardian name" aria-invalid={!!errors.parent}/><FieldError>{errors.parent}</FieldError></label>
     <label>Primary Mobile Number<input type="tel" inputMode="numeric" autoComplete="tel" value={form.mobile||''} onChange={event=>changeForm({...form,mobile:event.target.value})} aria-invalid={!!errors.mobile}/><FieldError>{errors.mobile}</FieldError></label>
     <label>Alternative Mobile Number <span className="enquiry-optional">Optional</span><input type="tel" inputMode="numeric" autoComplete="tel-national" value={form.mobile2||''} onChange={event=>changeForm({...form,mobile2:event.target.value})} aria-invalid={!!errors.mobile2}/><FieldError>{errors.mobile2}</FieldError></label>
     <label>Occupation<input value={form.occupation||''} onChange={event=>changeForm({...form,occupation:event.target.value})}/></label>
     <label>Number of Children<select value={children.length} onChange={event=>changeCount(event.target.value)}>{[1,2,3,4,5].map(number=><option key={number} value={number}>{number}</option>)}</select></label>
     <label className="enquiry-family-reason">Reason for Choosing This School <span className="enquiry-optional">Optional</span><textarea rows="2" value={form.reasonForChoosing||''} onChange={event=>changeForm({...form,reasonForChoosing:event.target.value})}/></label>
-   </div></section>
+   </div></section>}
 
-   <section className="enquiry-section" aria-labelledby="student-heading"><div className="enquiry-section-heading"><h2 id="student-heading">Student Details</h2><span>{children.length} {children.length===1?'child':'children'}</span></div><div className="enquiry-children">
+   {step===1&&<section className="enquiry-section" aria-labelledby="student-heading"><div className="enquiry-section-heading"><h2 id="student-heading">Student Details</h2><span>{children.length} {children.length===1?'child':'children'}</span></div><div className="enquiry-children">
     {children.map((child,index)=>{
      const childErrors=Object.fromEntries(Object.entries(errors).filter(([key])=>key.startsWith(`children.${index}.`)))
      const error=key=>childErrors[`children.${index}.${key}`]
@@ -58,26 +60,26 @@ export function EnquiryWizard({form,setForm,save,saving=false,close,heardSources
       <button type="button" className="enquiry-child-toggle" aria-expanded={!isCollapsed} onClick={()=>toggleChild(index)}><span><strong>{children.length===1?'Child':`Child ${index+1}`} · {childTitle}</strong><small>{summary||'Student and class details'}</small></span>{isCollapsed?<ChevronDown size={18}/>:<ChevronUp size={18}/>}</button>
       {!isCollapsed&&<div className="enquiry-student-grid">
        <label>Student Name <span className="enquiry-optional">Optional if parent name is given</span><input value={child.name||''} onChange={event=>updateChild(index,'name',event.target.value)} placeholder="Enter student name" aria-invalid={!!error('name')}/><FieldError>{error('name')}</FieldError></label>
-       <label>Applying for Class <span className="enquiry-required">Required</span><select value={child.grade||''} onChange={event=>updateBoardClass(index,event.target.value)} aria-invalid={!!error('grade')}><option value="">Choose class</option>{CLASSES.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select><FieldError>{error('grade')}</FieldError></label>
+       <label>Applying for Class <span className="enquiry-required">Required</span><select value={child.grade||''} onChange={event=>updateBoardClass(index,event.target.value)} aria-invalid={!!error('grade')}><option value="">Choose class</option>{classOptions.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select><FieldError>{error('grade')}</FieldError></label>
        <label>Date of Birth <span className="enquiry-optional">Optional</span><input type="text" inputMode="numeric" placeholder="DD/MM/YYYY" maxLength={10} value={child.dateOfBirthInput??displayDob(child.dateOfBirth)} onChange={event=>{const value=maskDobInput(event.target.value),iso=toISODate(value);updateChild(index,'dateOfBirthInput',value);updateChild(index,'dateOfBirth',iso)}} onBlur={()=>{const value=child.dateOfBirthInput;if(value&&!toISODate(value))updateChild(index,'dateOfBirthInvalid',true);else updateChild(index,'dateOfBirthInvalid',false)}} aria-invalid={!!error('dateOfBirth')||!!child.dateOfBirthInvalid}/><small className="dob-age-readout">{child.dateOfBirth?<>Age on 31/03/2027: <b>{ageOn(child.dateOfBirth,'2027-03-31')}</b> · Age on 31/08/2027: <b>{ageOn(child.dateOfBirth,'2027-08-31')}</b></>:<>Enter date as DD/MM/YYYY to calculate age.</>}</small><FieldError>{error('dateOfBirth')||(child.dateOfBirthInvalid?'Enter a valid date in DD/MM/YYYY format.':'')}</FieldError></label>
        <fieldset className="enquiry-choice-field"><legend>Gender <span className="enquiry-optional">Optional</span></legend><div className="enquiry-choice-options">{['Male','Female'].map(option=><label className={`enquiry-choice ${child.gender===option?'selected':''}`} key={option}><input type="radio" name={`enquiry-gender-${index}`} checked={child.gender===option} onChange={()=>updateChild(index,'gender',option)}/><span>{option}</span></label>)}</div><FieldError>{error('gender')}</FieldError></fieldset>
-       <label>Board Preference<select value={child.board||'Not Yet Decided'} onChange={event=>updateChild(index,'board',event.target.value)} aria-invalid={!!error('board')}>{boardsFor(child.grade).map(item=><option key={item}>{item}</option>)}</select><FieldError>{error('board')}</FieldError></label>
+       <label>Board Preference<select value={child.board||'Not Yet Decided'} onChange={event=>updateChild(index,'board',event.target.value)} aria-invalid={!!error('board')}>{boardsForGrade(child.grade).map(item=><option key={item}>{item}</option>)}</select><FieldError>{error('board')}</FieldError></label>
        <label>Previous School <span className="enquiry-optional">Optional</span><input value={child.previousSchool||''} onChange={event=>updateChild(index,'previousSchool',event.target.value)}/></label>
-       <label>Previous Grade / Class <span className="enquiry-optional">Optional</span><select value={child.previousGrade||''} onChange={event=>updateChild(index,'previousGrade',event.target.value)}><option value="">Select previous class</option>{CLASSES.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select></label>
-       <div className="enquiry-student-choices"><YesNo label="Aadhaar Card Available" name={`aadhaar-${index}`} value={child.aadhaarAvailable} onChange={value=>updateChild(index,'aadhaarAvailable',value)}/>{child.aadhaarAvailable===true&&<label>Aadhaar Card No. <span className="enquiry-optional">Optional</span><input type="tel" inputMode="numeric" value={child.aadhaarNumber||''} onChange={event=>updateChild(index,'aadhaarNumber',event.target.value)}/></label>}<YesNo label="PEN Number Available" name={`pen-${index}`} value={child.penAvailable} onChange={value=>updateChild(index,'penAvailable',value)}/>{child.penAvailable===true&&<label>PEN Number <span className="enquiry-optional">Optional</span><input value={child.penNumber||''} onChange={event=>updateChild(index,'penNumber',event.target.value)}/></label>}</div>
+       <label>Previous Grade / Class <span className="enquiry-optional">Optional</span><select value={child.previousGrade||''} onChange={event=>updateChild(index,'previousGrade',event.target.value)}><option value="">Select previous class</option>{classOptions.map(item=><option key={item} value={item}>{classLabel(item)}</option>)}</select></label>
+       <div className="enquiry-student-choices"><YesNo label="Aadhaar Card Available" name={`aadhaar-${index}`} value={child.aadhaarAvailable} onChange={value=>updateChild(index,'aadhaarAvailable',value)}/></div>
       </div>}
      </article>
     })}
-   </div></section>
+   </div></section>}
 
-   <section className="enquiry-section" aria-labelledby="enquiry-heading"><h2 id="enquiry-heading">Enquiry Details</h2><div className="enquiry-details-grid">
+   {step===2&&<section className="enquiry-section" aria-labelledby="enquiry-heading"><h2 id="enquiry-heading">Enquiry Details</h2><div className="enquiry-details-grid">
     <label>Contact Channel<select value={form.source||'Call'} onChange={event=>changeForm({...form,source:event.target.value})}>{SOURCES.map(item=><option key={item}>{item}</option>)}</select></label>
     <label>First Follow-up Date <span className="enquiry-required">Required</span><input type="date" required min={localDateISO()} value={form.followUp||''} onChange={event=>changeForm({...form,followUp:event.target.value})} aria-invalid={!!errors.followUp}/><FieldError>{errors.followUp}</FieldError></label>
     <fieldset className="enquiry-sources"><legend>How Did You Hear About Our School?</legend><div className="enquiry-source-options">{heardSources.map(item=><label className="enquiry-source-chip" key={item}><input type="checkbox" checked={(form.heard||[]).includes(item)} onChange={event=>toggleHeard(item,event.target.checked)}/><span>{item}</span></label>)}</div></fieldset>
     <label className="enquiry-remark">Remark <span className="enquiry-required">Required</span><textarea rows="2" required value={form.remarks||''} onChange={event=>changeForm({...form,remarks:event.target.value})} placeholder="Record the first conversation or enquiry note" aria-invalid={!!errors.remarks}/><FieldError>{errors.remarks}</FieldError></label>
-   </div></section>
-   {Object.keys(errors).length>0&&<p className="enquiry-error-summary" role="alert">Please correct the highlighted fields before saving.</p>}
-   <footer className="enquiry-actions"><button type="button" className="button secondary" onClick={close} disabled={saving}>Cancel</button><button type="submit" className="button primary" disabled={saving}>{saving?'Saving…':'Save Enquiry'}</button></footer>
+   </div></section>}
+   {stepError&&<p className="enquiry-error-summary" role="alert">{stepError}</p>}{Object.keys(errors).length>0&&<p className="enquiry-error-summary" role="alert">Please correct the highlighted fields before saving.</p>}
+   <footer className="enquiry-actions"><button type="button" className="button secondary" onClick={step?()=>{setStepError('');setStep(step-1)}:close} disabled={saving}>{step?'Back':'Cancel'}</button>{step<2?<button type="button" className="button primary" onClick={()=>{setStepError('');if(step===0){if(!/^\d{10}$/.test(String(form.mobile||''))){setStepError('Enter a valid 10-digit primary mobile number to continue.');return}if(!form.parent?.trim()&&!(form.children||[]).some(child=>child.name?.trim())){setStepError('Enter a parent name or at least one student name to continue.');return}setStep(1)}else if((form.children||[]).some(child=>!child.grade)){setStepError('Choose a class for every child to continue.');return}else setStep(2)}} disabled={saving}>Continue</button>:<button type="submit" className="button primary" disabled={saving}>{saving?'Saving…':'Save Enquiry'}</button>}</footer>
   </form>
  </main>
 }

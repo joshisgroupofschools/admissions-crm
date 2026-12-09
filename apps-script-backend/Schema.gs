@@ -3,7 +3,7 @@ const TABLES = {
   AcademicYears: ['id','schoolId','label','startDate','endDate','status','isCurrent','createdAt','updatedAt'],
   SchoolStructure: ['id','schoolId','entityType','parentId','code','name','sortOrder','isActive','promotesToId','externalExit','createdAt','updatedAt'],
   SchoolSettings: ['id','schoolId','settingKey','valueJSON','updatedAt','updatedBy','version'],
-  StaffUsers: ['id','username','passwordHash','passwordSalt','passwordIterations','role','status','createdAt','updatedAt','lastLoginAt'],
+  StaffUsers: ['id','username','passwordHash','passwordSalt','passwordIterations','role','status','createdAt','updatedAt','lastLoginAt','schoolId','groupScopeJSON'],
   Sessions: ['id','userId','createdAt','expiresAt','lastSeenAt','revokedAt'],
   Families: ['id','schoolId','parentName','fatherName','occupation','mobile','alternateMobile','reasonForChoosing','heardJSON','createdAt','updatedAt','createdBy','updatedBy','version','crmDataJSON'],
   Students: ['id','schoolId','familyId','admissionNumber','name','dateOfBirth','gender','boardId','groupId','classId','grade','source','heardJSON','stage','followUpDate','remarks','historyJSON','remarkHistoryJSON','walkInId','walkInOutcome','lossReason','lossReasonDetail','previousSchool','createdAt','updatedAt','createdBy','updatedBy','version','crmDataJSON'],
@@ -22,7 +22,7 @@ const TABLES = {
 
 const API_ENTITIES = new Set(['Schools','AcademicYears','SchoolStructure','SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
 const API_MUTABLE_ENTITIES = new Set(['AcademicYears','SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
-const JSON_FIELDS = new Set(['heardJSON','historyJSON','remarkHistoryJSON','valueJSON','beforeJSON','afterJSON','crmDataJSON']);
+const JSON_FIELDS = new Set(['heardJSON','historyJSON','remarkHistoryJSON','valueJSON','beforeJSON','afterJSON','crmDataJSON','groupScopeJSON']);
 const PASSWORD_ITERATIONS = 1;
 const SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
@@ -72,6 +72,7 @@ function tableSheet_(tableName) {
 }
 
 function readRecord_(tableName, id) {
+  if (id === undefined || id === null || String(id).trim() === '') return null;
   const sheet = tableSheet_(tableName);
   const finder = sheet.getRange(2, 1, Math.max(1, sheet.getLastRow() - 1), 1).createTextFinder(String(id)).matchEntireCell(true);
   const cell = finder.findNext();

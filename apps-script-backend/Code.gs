@@ -23,29 +23,95 @@ function doPost(event) {
 function dispatchApi_(body, requestId) {
   const action = cleanText_(body.action);
   if (action === 'health') return {service:'Admissions CRM API',version:1};
+  if (action === 'public.configuration') return publicSchoolConfiguration_(body);
+  if (action === 'public.enquiry') return createPublicEnquiry_(body,requestId);
   if (action === 'login') {
     const session = login_(body);
     if (body.includeBootstrap !== true) return session;
     ensureCurrentSchema_();
-    return Object.assign({}, session, {bootstrap:bootstrapRecords_()});
+    return Object.assign({}, session, {bootstrap:bootstrapRecords_(session.user)});
   }
   if (action === 'logout') return logout_(body.token);
   const user = validateSession_(body.token);
   ensureCurrentSchema_();
   switch (action) {
-    case 'records.bootstrap': return bootstrapRecords_();
-    case 'records.list': return listRecords_(body);
-    case 'records.get': return getRecord_(body);
+    case 'records.bootstrap': return bootstrapRecords_(user);
+    case 'records.list': return listRecords_(body,user);
+    case 'records.get': return getRecord_(body,user);
     case 'records.createBatch': return idempotentWrite_(body,user,requestId);
+    case 'records.createBundle': return idempotentBundleWrite_(body,user,requestId);
     case 'records.create':
     case 'records.update':
     case 'records.delete':
       return idempotentWrite_(body, user, requestId);
+    case 'portals.provision':
+      if(user.role!=='admin')throw apiError_('FORBIDDEN','Only the existing administrator can provision school portals.');
+      return provisionAdditionalSchoolPortals_();
     default: throw apiError_('UNKNOWN_ACTION','Unsupported API action.');
   }
 }
 
-function bootstrapRecords_() {
+function publicSchoolConfiguration_(body){
+  deactivateEuroKidsShiftTwo_();
+  const school=findByField_('Schools','code',cleanText_(body.schoolCode)).find(row=>row.status==='active');
+  if(!school)throw apiError_('SCHOOL_NOT_FOUND','This enquiry link is not available.');
+  const all=findByField_('SchoolStructure','schoolId',school.id),allGroups=all.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],groups=requested.length?allGroups.filter(row=>requested.includes(row.code)):allGroups;
+  if(requested.length&&groups.length!==new Set(requested).size)throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link contains an unknown class group.');
+  const groupIds=new Set(groups.map(row=>row.id)),boardById=new Map(all.filter(row=>row.entityType==='board').map(row=>[row.id,row.name]));
+  const classes=all.filter(row=>row.entityType==='class'&&row.isActive!==false&&groupIds.has(row.parentId)).map(row=>({name:row.name,board:boardById.get(allGroups.find(group=>group.id===row.parentId)?.parentId)||'',groupCode:allGroups.find(group=>group.id===row.parentId)?.code||''}));
+  const setting=findByField_('SchoolSettings','schoolId',school.id).find(row=>row.settingKey==='heardSources');
+  return{school:{name:school.name,code:school.code},groups:groups.map(row=>({code:row.code,name:row.name})),classes,heardSources:setting?(typeof setting.valueJSON==='string'?JSON.parse(setting.valueJSON):setting.valueJSON):[]};
+}
+
+function gradeAliases_(grade,boardName){
+  const n=String(grade||'').match(/^Grade (\d+)$/i);
+  if(n){if(String(boardName).toLowerCase()==='not yet decided')return[`ssc ${n[1]}`.toLowerCase(),`cbse ${n[1]}`.toLowerCase()];return[`${String(boardName).toLowerCase()==='eurokids'?'':String(boardName)+' '}${n[1]}`.toLowerCase()]}
+  if(String(boardName).toLowerCase()==='eurokids'&&grade==='LKG')return['e.jr'];
+  if(String(boardName).toLowerCase()==='eurokids'&&grade==='UKG')return['e.sr'];
+  return[String(grade||'').toLowerCase()];
+}
+
+function createPublicEnquiry_(body,requestId){
+  const school=findByField_('Schools','code',cleanText_(body.schoolCode)).find(row=>row.status==='active');
+  if(!school)throw apiError_('SCHOOL_NOT_FOUND','This enquiry link is not available.');
+  if(cleanText_(body.website))throw apiError_('INVALID_REQUEST','The submission could not be accepted.');
+  const mobile=String(body.mobile||'').replace(/\D/g,'');
+  if(!/^\d{10}$/.test(mobile))throw apiError_('VALIDATION_ERROR','Enter a valid 10-digit mobile number.');
+  const parent=cleanText_(body.parent),children=Array.isArray(body.children)?body.children:[],followUp=cleanText_(body.followUp),today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
+  if(!parent||!children.length||children.length>5)throw apiError_('VALIDATION_ERROR','Enter a parent name and details for 1 to 5 children.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(followUp)||followUp<today)throw apiError_('VALIDATION_ERROR','Choose a valid preferred follow-up date.');
+  const scope=findByField_('SchoolStructure','schoolId',school.id),boards=scope.filter(row=>row.entityType==='board'),allGroups=scope.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],groups=requested.length?allGroups.filter(row=>requested.includes(row.code)):allGroups,groupIds=new Set(groups.map(row=>row.id)),classes=scope.filter(row=>row.entityType==='class'&&groupIds.has(row.parentId));
+  const prepared=children.map(child=>{
+    const grade=cleanText_(child.grade),boardName=cleanText_(child.board)||'SSC',board=boards.find(row=>row.name.toLowerCase()===boardName.toLowerCase());
+    const aliases=gradeAliases_(grade,boardName),matches=classes.filter(row=>aliases.includes(row.name.toLowerCase())),cls=boardName.toLowerCase()==='not yet decided'?matches[0]:matches.find(row=>boards.find(item=>item.id===groups.find(group=>group.id===row.parentId)?.parentId)?.id===board?.id),group=cls&&groups.find(row=>row.id===cls.parentId);
+    if(!grade||!matches.length||!board||(boardName.toLowerCase()!=='not yet decided'&&(!cls||!group))||cls?.isActive===false)throw apiError_('VALIDATION_ERROR','Choose a class and board available at this school.');
+    const name=cleanText_(child.name);if(!name)throw apiError_('VALIDATION_ERROR','Enter each child’s name.');
+    return{name,grade,board,group:boardName.toLowerCase()==='not yet decided'?null:group,cls:boardName.toLowerCase()==='not yet decided'?null:cls,aadhaarAvailable:child.aadhaarAvailable===true};
+  });
+  const key=cleanText_(body.idempotencyKey),cache=CacheService.getScriptCache();
+  if(key.length<12||key.length>128)throw apiError_('IDEMPOTENCY_KEY_REQUIRED','Refresh the enquiry form and submit again.');
+  const cacheKey='public_enquiry_'+sha256Hex_(school.id+':'+key),cached=cache.get(cacheKey);if(cached)return JSON.parse(cached);
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const retry=cache.get(cacheKey);if(retry)return JSON.parse(retry);
+    const dailyKey='public_enquiry_mobile_'+sha256Hex_(mobile+':'+today),daily=Number(cache.get(dailyKey)||0);if(daily>=4)throw apiError_('RATE_LIMIT','This phone number has submitted several enquiries today. Please call the school.');
+    const existingFamily=findByField_('Families','mobile',mobile).find(row=>row.schoolId===school.id),existingChildren=existingFamily?findByField_('Students','familyId',existingFamily.id):[];
+    const newChildren=prepared.filter(child=>!existingChildren.some(row=>row.grade===child.grade&&String(row.name).trim().toLowerCase()===child.name.toLowerCase()));
+    if(!newChildren.length){const result={accepted:true,duplicate:true,message:'This student enquiry is already recorded. The school will contact you.'};cache.put(cacheKey,JSON.stringify(result),86400);return result}
+    const now=nowIso_(),familyId=existingFamily?.id||newId_(),heard=Array.isArray(body.heard)?body.heard.slice(0,10):[],family={id:familyId,schoolId:school.id,parentName:parent,fatherName:parent,occupation:'',mobile,alternateMobile:'',reasonForChoosing:cleanText_(body.reasonForChoosing),heardJSON:heard,crmDataJSON:{id:familyId,parent,fatherName:parent,mobile,mobile2:'',heard}};
+    const students=newChildren.map(child=>{const id=newId_(),record={id,schoolId:school.id,familyId,name:child.name,grade:child.grade,boardId:child.board.id,groupId:child.group?.id||'',classId:child.cls?.id||'',source:'Online Enquiry',heardJSON:heard,stage:'New Lead',followUpDate:followUp,remarks:'Online enquiry submitted',historyJSON:[{date:today,text:`Online enquiry received; preferred follow-up ${followUp}`}],crmDataJSON:{id,familyId,name:child.name,grade,board:child.board.name,group:child.group?.name||'',groups:child.group?[child.group.name]:[],source:'Online Enquiry',heard,created:today,followUp,stage:'New Lead',remarks:'Online enquiry submitted',history:[{date:today,text:`Online enquiry received; preferred follow-up ${followUp}`}],aadhaarAvailable:child.aadhaarAvailable}};return record});
+    const familySheet=tableSheet_('Families'),studentSheet=tableSheet_('Students'),followSheet=tableSheet_('FollowUps');if(!existingFamily)familySheet.appendRow(recordToRow_('Families',Object.assign(family,{createdAt:now,updatedAt:now,createdBy:'public-parent',updatedBy:'public-parent',version:1})));
+    const savedStudents=students.map(row=>Object.assign(row,{createdAt:now,updatedAt:now,createdBy:'public-parent',updatedBy:'public-parent',version:1}));studentSheet.getRange(studentSheet.getLastRow()+1,1,savedStudents.length,TABLES.Students.length).setValues(savedStudents.map(row=>recordToRow_('Students',row)));
+    const followups=savedStudents.map(student=>({id:newId_(),studentId:student.id,familyId,date:today,remarks:'Online enquiry submitted',previousRemarks:'',nextFollowUp:followUp,createdAt:now,updatedAt:now,createdBy:'public-parent',updatedBy:'public-parent',version:1,crmDataJSON:{studentId:student.id,familyId,date:today,completedAt:now,remarks:'Online enquiry submitted',nextFollowUp:followUp}}));
+    followSheet.getRange(followSheet.getLastRow()+1,1,followups.length,TABLES.FollowUps.length).setValues(followups.map(row=>recordToRow_('FollowUps',row)));
+    const result={accepted:true,duplicate:false,message:'Your enquiry has been sent to the school.'};
+    if(!existingFamily)appendAudit_('public-parent','create','Families',familyId,requestId,key,null,family);savedStudents.forEach(student=>appendAudit_('public-parent','create','Students',student.id,requestId,key+'-'+student.id,null,student));
+    cache.put(cacheKey,JSON.stringify(result),86400);cache.put(dailyKey,String(daily+1),86400);
+    ['Families','Students','FollowUps'].forEach(invalidateBootstrapTable_);return result;
+  }finally{lock.releaseLock()}
+}
+
+function bootstrapRecords_(user) {
   deactivateEuroKidsShiftTwo_();
   const tables = {};
   const names = Array.from(API_ENTITIES);
@@ -65,7 +131,102 @@ function bootstrapRecords_() {
     tables[tableName]=recordsFromTableValues_(tableName,sheet.getDataRange().getValues());
     cacheBootstrapTable_(tableName,tables[tableName],key);
   });
-  return {tables};
+  return {tables:filterBootstrapForUser_(tables,user)};
+}
+
+function filterBootstrapForUser_(tables,user){
+  if(!user||!user.schoolId)throw apiError_('SCHOOL_SCOPE_MISSING','This staff account is not assigned to a school.');
+  const schoolId=user.schoolId,allStructure=(tables.SchoolStructure||[]).filter(row=>row.schoolId===schoolId);
+  const allowedCodes=Array.isArray(user.groupScopeJSON)?user.groupScopeJSON:[];
+  const groups=allStructure.filter(row=>row.entityType==='group'&&(!allowedCodes.length||allowedCodes.includes(row.code)));
+  const groupIds=new Set(groups.map(row=>row.id)),classIds=new Set(allStructure.filter(row=>row.entityType==='class'&&row.isActive!==false&&groupIds.has(row.parentId)).map(row=>row.id));
+  const boardIds=new Set([...groups.map(row=>row.parentId),...allStructure.filter(row=>row.entityType==='board'&&row.code==='board:not-yet-decided').map(row=>row.id)]);
+  const structure=allStructure.filter(row=>row.entityType==='board'?boardIds.has(row.id):row.entityType==='group'?groupIds.has(row.id):row.entityType==='class'?classIds.has(row.id):false);
+  const students=(tables.Students||[]).filter(row=>row.schoolId===schoolId&&(!allowedCodes.length||classIds.has(row.classId)));
+  const studentIds=new Set(students.map(row=>row.id)),familyIds=new Set(students.map(row=>row.familyId).filter(Boolean));
+  const links=(tables.WalkInLinks||[]).filter(row=>studentIds.has(row.studentId));
+  const walkInIds=new Set(links.map(row=>row.walkInId));
+  (tables.WalkIns||[]).filter(row=>row.schoolId===schoolId).forEach(row=>{const ids=row.crmDataJSON&&row.crmDataJSON.studentIds||[];if(ids.some(id=>studentIds.has(id)))walkInIds.add(row.id)});
+  const out={};
+  Object.keys(tables).forEach(name=>{
+    const rows=tables[name]||[];
+    if(name==='Schools')out[name]=rows.filter(row=>row.id===schoolId);
+    else if(name==='SchoolStructure')out[name]=structure;
+    else if(name==='CapacityPlan')out[name]=rows.filter(row=>row.schoolId===schoolId&&classIds.has(row.classId));
+    else if(name==='AcademicYears'||name==='SchoolSettings'||name==='Admissions'||name==='Retention'||name==='RetentionHistory')out[name]=rows.filter(row=>row.schoolId===schoolId&&(name!=='Admissions'||studentIds.has(row.studentId))&&(name!=='Retention'||!row.classId||classIds.has(row.classId))&&(name!=='RetentionHistory'||studentIds.has(row.studentId)));
+    else if(name==='Students')out[name]=students;
+    else if(name==='Families')out[name]=rows.filter(row=>row.schoolId===schoolId&&familyIds.has(row.id));
+    else if(name==='WalkIns')out[name]=rows.filter(row=>row.schoolId===schoolId&&walkInIds.has(row.id)).map(row=>sanitizeScopedWalkIn_(row,user));
+    else if(name==='WalkInChildren')out[name]=rows.filter(row=>walkInIds.has(row.walkInId)&&(!allowedCodes.length||classIds.has(row.classId)));
+    else if(name==='WalkInLinks')out[name]=links;
+    else if(name==='FollowUps')out[name]=rows.filter(row=>row.studentId?studentIds.has(row.studentId):walkInIds.has(row.walkInId));
+    else if(name==='PromotionHistory')out[name]=rows.filter(row=>row.schoolId===schoolId&&(studentIds.has(row.studentId)||classIds.has(row.fromClassId)||classIds.has(row.toClassId)));
+    else out[name]=rows.filter(row=>row.schoolId===schoolId);
+  });
+  return out;
+}
+
+function recordSchoolId_(tableName,record){
+  if(tableName==='Schools')return String(record.id||'');
+  if(record.schoolId)return String(record.schoolId);
+  if(tableName==='WalkInChildren'||tableName==='WalkInLinks'||record.walkInId){const walk=readRecord_('WalkIns',record.walkInId);if(walk)return String(walk.record.schoolId||'')}
+  if(tableName==='FollowUps'||record.studentId){const student=readRecord_('Students',record.studentId);if(student)return String(student.record.schoolId||'')}
+  if(record.familyId){const family=readRecord_('Families',record.familyId);if(family)return String(family.record.schoolId||'')}
+  return '';
+}
+
+function studentAllowedByScope_(studentId,user){
+  const allowedCodes=Array.isArray(user.groupScopeJSON)?user.groupScopeJSON:[];
+  if(!allowedCodes.length)return true;
+  const found=readRecord_('Students',studentId);if(!found)return false;
+  const cls=readRecord_('SchoolStructure',found.record.classId);if(!cls)return false;
+  const group=readRecord_('SchoolStructure',cls.record.parentId);return Boolean(group&&allowedCodes.includes(group.record.code));
+}
+
+function sanitizeScopedWalkIn_(record,user){
+  const copy=JSON.parse(JSON.stringify(record)),data=copy.crmDataJSON||{},ids=Array.isArray(data.studentIds)?data.studentIds:[];
+  if(!Array.isArray(user.groupScopeJSON)||!user.groupScopeJSON.length)return copy;
+  const keepIndexes=[],allowedIds=[];ids.forEach((id,index)=>{if(studentAllowedByScope_(id,user)){keepIndexes.push(index);allowedIds.push(id)}});
+  data.studentIds=allowedIds;
+  if(Array.isArray(data.children))data.children=data.children.filter((_,index)=>keepIndexes.includes(index));
+  copy.crmDataJSON=data;
+  return copy;
+}
+
+function mergeScopedWalkInData_(previous,next,user){
+  const oldData=previous.crmDataJSON||{},newData=JSON.parse(JSON.stringify(next||{})),oldIds=Array.isArray(oldData.studentIds)?oldData.studentIds:[],newIds=Array.isArray(newData.studentIds)?newData.studentIds:[],oldChildren=Array.isArray(oldData.children)?oldData.children:[],newChildren=Array.isArray(newData.children)?newData.children:[];
+  const childById=new Map();newIds.forEach((id,index)=>{if(studentAllowedByScope_(id,user)&&newChildren[index])childById.set(id,newChildren[index])});
+  const retainedIds=oldIds.filter(id=>!studentAllowedByScope_(id,user));retainedIds.forEach(id=>{const index=oldIds.indexOf(id);if(oldChildren[index])childById.set(id,oldChildren[index])});
+  const ids=[...newIds.filter(id=>studentAllowedByScope_(id,user)),...retainedIds.filter(id=>!newIds.includes(id))];
+  newData.studentIds=ids;newData.children=ids.map(id=>childById.get(id)).filter(Boolean);
+  return newData;
+}
+
+function assertUserRecordScope_(tableName,record,user){
+  const schoolId=recordSchoolId_(tableName,record);
+  if(!user.schoolId||schoolId!==String(user.schoolId))throw apiError_('FORBIDDEN','This record belongs to a different school.');
+  const allowedCodes=Array.isArray(user.groupScopeJSON)?user.groupScopeJSON:[];
+  if(!allowedCodes.length)return;
+  if(tableName==='Families'){
+    const children=findByField_('Students','familyId',record.id);
+    if(children.length&&!children.some(child=>{const cls=readRecord_('SchoolStructure',child.classId);const group=cls&&readRecord_('SchoolStructure',cls.record.parentId);return group&&allowedCodes.includes(group.record.code)}))throw apiError_('FORBIDDEN','This family has no student in this portal’s access.');
+    return;
+  }
+  if(tableName==='WalkIns'){
+    const linked=findByField_('WalkInLinks','walkInId',record.id).map(link=>readRecord_('Students',link.studentId)).filter(Boolean);
+    const ids=record.crmDataJSON&&record.crmDataJSON.studentIds||[];ids.forEach(id=>{const student=readRecord_('Students',id);if(student)linked.push(student)});
+    if(linked.length&&!linked.some(student=>{const cls=readRecord_('SchoolStructure',student.record.classId);const group=cls&&readRecord_('SchoolStructure',cls.record.parentId);return group&&allowedCodes.includes(group.record.code)}))throw apiError_('FORBIDDEN','This visit has no student in this portal’s access.');
+    return;
+  }
+  let groupId=record.groupId||'';
+  const classId=record.classId||record.promotedClassId||record.fromClassId||record.toClassId||'';
+  if(classId){const cls=readRecord_('SchoolStructure',classId);groupId=cls&&cls.record.parentId||groupId}
+  if(!groupId&&record.studentId){const student=readRecord_('Students',record.studentId);if(student){const cls=readRecord_('SchoolStructure',student.record.classId);groupId=cls&&cls.record.parentId||student.record.groupId||''}}
+  if(!groupId&&tableName==='WalkInChildren'){
+    const grade=String(record.grade||'');const className=/^Grade (\d+)$/.test(grade)?`SSC ${grade.match(/\d+/)[0]}`:grade;
+    const cls=findByField_('SchoolStructure','name',className).find(row=>row.schoolId===user.schoolId&&row.entityType==='class');groupId=cls&&cls.parentId||'';
+  }
+  if(groupId){const group=readRecord_('SchoolStructure',groupId);if(!group||!allowedCodes.includes(group.record.code))throw apiError_('FORBIDDEN','This class is outside this portal’s access.');}
 }
 
 function bootstrapRevisionKey_(tableName){return 'BOOTSTRAP_REVISION_'+tableName;}
@@ -175,6 +336,7 @@ function performWrite_(body, user, requestId, idempotencyKey) {
     // last row could leave earlier rows committed while the request reports failure.
     const lookup=createBatchLookup_();
     const prepared=prepareBatch_(tableName,body.records,lookup);
+    prepared.forEach(record=>assertUserRecordScope_(tableName,record,user));
     return createBatchRecords_(tableName,prepared,user,requestId,idempotencyKey,lookup);
   }
   if (body.action === 'records.create') return createRecord_(tableName,body.record,user,requestId,idempotencyKey);
@@ -201,6 +363,7 @@ function createBatchLookup_() {
   return {
     read:(tableName,id)=>{const record=load(tableName).byId.get(String(id));return record?{record}:null;},
     find:(tableName,field,value)=>load(tableName).records.filter(record=>String(record[field])===String(value)),
+    add:(tableName,record)=>{const cached=load(tableName);if(!cached.byId.has(record.id)){cached.records.push(record);cached.byId.set(record.id,record)}},
   };
 }
 
@@ -233,7 +396,7 @@ function createBatchRecords_(tableName,prepared,user,requestId,idempotencyKey,lo
       .getRange(2,1,auditLastRow-1,TABLES.AuditLog.length).getValues()
       .map(row=>rowToRecord_('AuditLog',row).idempotencyKey));
     const audits=records.map((record,index)=>{
-      const auditKey=idempotencyKey+'-'+index;
+      const auditKey=idempotencyKey+'-'+tableName+'-'+index;
       return existingAuditKeys.has(auditKey)?null:makeAuditRecord_(user.id,'create',tableName,record.id,requestId,auditKey,null,record);
     }).filter(Boolean);
     if(audits.length){
@@ -243,6 +406,30 @@ function createBatchRecords_(tableName,prepared,user,requestId,idempotencyKey,lo
     }
   }
   return {items:records};
+}
+
+function idempotentBundleWrite_(body,user,requestId){
+  const key=cleanText_(body.idempotencyKey),recordsByEntity=body.recordsByEntity;
+  if(key.length<8||key.length>128)throw apiError_('IDEMPOTENCY_KEY_REQUIRED','Provide an idempotency key between 8 and 128 characters.');
+  if(!recordsByEntity||typeof recordsByEntity!=='object'||Array.isArray(recordsByEntity))throw apiError_('INVALID_BUNDLE','A recordsByEntity object is required.');
+  const hash=sha256Hex_(JSON.stringify({action:body.action,recordsByEntity})),lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const existing=readRecord_('IdempotencyKeys',key);
+    if(existing){if(existing.record.expiresAt&&new Date(existing.record.expiresAt).getTime()<=Date.now())existing.sheet.deleteRow(existing.row);else{if(existing.record.requestHash!==hash)throw apiError_('IDEMPOTENCY_CONFLICT','This idempotency key was already used for a different request.');return JSON.parse(existing.record.responseJSON)}}
+    const order=['Families','WalkIns','Students','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan','SchoolSettings'],lookup=createBatchLookup_(),prepared={};
+    Object.keys(recordsByEntity).forEach(name=>{if(!order.includes(name))throw apiError_('INVALID_ENTITY','This record type cannot be created in a bundle: '+name)});
+    order.forEach(name=>{
+      const records=recordsByEntity[name]||[];if(!records.length)return;
+      if(!API_MUTABLE_ENTITIES.has(name))throw apiError_('READ_ONLY_ENTITY','This record type cannot be changed through this API.');
+      if(records.length>100)throw apiError_('INVALID_BUNDLE','A bundle cannot contain more than 100 records in one table.');
+      prepared[name]=prepareBatch_(name,records,lookup);
+      prepared[name].forEach(record=>{assertUserRecordScope_(name,record,user);lookup.add(name,record)});
+    });
+    const result={tables:{}};
+    order.forEach(name=>{if(!prepared[name])return;const tableResult=createBatchRecords_(name,prepared[name],user,requestId,key+'-'+name,createBatchLookup_());result.tables[name]=tableResult;updateBootstrapCacheAfterWrite_(name,{action:'records.createBatch'},tableResult)});
+    const saved={id:key,operation:'records.createBundle',requestHash:hash,responseJSON:JSON.stringify(result),actorUserId:user.id,createdAt:nowIso_(),expiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString()};
+    tableSheet_('IdempotencyKeys').appendRow(recordToRow_('IdempotencyKeys',saved));return result;
+  }catch(error){throw error}finally{lock.releaseLock()}
 }
 
 function prepareBatch_(tableName, records, lookup) {
@@ -288,7 +475,7 @@ function validateApiEntity_(entity) {
   return tableName;
 }
 
-function listRecords_(body) {
+function listRecords_(body,user) {
   const tableName = validateApiEntity_(body.entity);
   const sheet = tableSheet_(tableName);
   if (sheet.getLastRow() < 2) return {items:[],count:0};
@@ -297,17 +484,18 @@ function listRecords_(body) {
   const headers = TABLES[tableName];
   const rows = sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues();
   const filters = body.filters && typeof body.filters === 'object' ? body.filters : {};
-  let items = rows.map(row=>rowToRecord_(tableName,row)).filter(record=>Object.entries(filters).every(([key,value])=>headers.includes(key)&&String(record[key])===String(value)));
+  let items = rows.map(row=>rowToRecord_(tableName,row)).filter(record=>recordSchoolId_(tableName,record)===String(user.schoolId)).filter(record=>{try{assertUserRecordScope_(tableName,record,user);return true}catch(_){return false}}).filter(record=>Object.entries(filters).every(([key,value])=>headers.includes(key)&&String(record[key])===String(value)));
   const count = items.length;
-  items = items.slice(offset,offset+limit);
+  items = items.slice(offset,offset+limit).map(record=>tableName==='WalkIns'?sanitizeScopedWalkIn_(record,user):record);
   return {items,count,limit,offset};
 }
 
-function getRecord_(body) {
+function getRecord_(body,user) {
   const tableName = validateApiEntity_(body.entity);
   const found = readRecord_(tableName,cleanText_(body.id));
   if (!found) throw apiError_('NOT_FOUND','Record was not found.');
-  return {item:found.record};
+  assertUserRecordScope_(tableName,found.record,user);
+  return {item:tableName==='WalkIns'?sanitizeScopedWalkIn_(found.record,user):found.record};
 }
 
 const REQUIRED_FIELDS = {
@@ -353,6 +541,7 @@ function createRecord_(tableName, input, user, requestId, idempotencyKey) {
   record.updatedBy = user.id;
   record.version = 1;
   validateReferences_(tableName,record);
+  assertUserRecordScope_(tableName,record,user);
   assertUniqueRecord_(tableName,record,'');
   const sheet = tableSheet_(tableName);
   sheet.appendRow(recordToRow_(tableName,record));
@@ -369,8 +558,11 @@ function updateRecord_(tableName, id, patch, expectedVersion, user, requestId, i
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw apiError_('INVALID_PATCH','Update patch must be an object.');
   const cleanPatch = cleanRecordFields_(tableName,patch,true);
   const next = Object.assign({},found.record,cleanPatch,{updatedAt:nowIso_(),updatedBy:user.id,version:Number(found.record.version)+1});
+  if(tableName==='WalkIns'&&Array.isArray(user.groupScopeJSON)&&user.groupScopeJSON.length&&cleanPatch.crmDataJSON)next.crmDataJSON=mergeScopedWalkInData_(found.record,cleanPatch.crmDataJSON,user);
   validateRecord_(tableName,next);
   validateReferences_(tableName,next);
+  assertUserRecordScope_(tableName,found.record,user);
+  assertUserRecordScope_(tableName,next,user);
   assertUniqueRecord_(tableName,next,id);
   found.sheet.getRange(found.row,1,1,TABLES[tableName].length).setValues([recordToRow_(tableName,next)]);
   appendAudit_(user.id,'update',tableName,id,requestId,idempotencyKey,found.record,next);
@@ -381,6 +573,7 @@ function deleteRecord_(tableName, id, expectedVersion, user, requestId, idempote
   id = cleanText_(id);
   const found = readRecord_(tableName,id);
   if (!found) throw apiError_('NOT_FOUND','Record was not found.');
+  assertUserRecordScope_(tableName,found.record,user);
   if (expectedVersion === undefined || Number(expectedVersion) !== Number(found.record.version)) throw apiError_('VERSION_CONFLICT','Record changed since it was read. Refresh and retry.',{currentVersion:found.record.version});
   if (tableName==='AuditLog') throw apiError_('DELETE_RESTRICTED','Audit history cannot be deleted through this API.');
   const dependants = {
