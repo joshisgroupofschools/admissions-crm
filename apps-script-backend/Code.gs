@@ -46,44 +46,59 @@ function dispatchApi_(body, requestId) {
       return idempotentWrite_(body, user, requestId);
     case 'portals.provision':
       if(user.role!=='admin')throw apiError_('FORBIDDEN','Only the existing administrator can provision school portals.');
-      return provisionAdditionalSchoolPortals_();
+      return provisionAdditionalSchoolPortals_(user.id);
     default: throw apiError_('UNKNOWN_ACTION','Unsupported API action.');
   }
 }
 
+function resolvePublicSchool_(schoolCode){
+  const code=cleanText_(schoolCode),displaySchool=findByField_('Schools','code',code).find(row=>row.status==='active');
+  if(!displaySchool)return null;
+  const defaultGroup=code==='KAKATIYA-SCHOOL'?'group:kakatiya-school':code==='SRI-GAYATRI-SCHOOL'?'group:sri-gayatri-school':'';
+  const school=defaultGroup?findByField_('Schools','code','JOSHI-VIDYANIKETAN').find(row=>row.status==='active'):displaySchool;
+  return school?{school,displaySchool,defaultGroup}:null;
+}
+
 function publicSchoolConfiguration_(body){
   deactivateEuroKidsShiftTwo_();
-  const school=findByField_('Schools','code',cleanText_(body.schoolCode)).find(row=>row.status==='active');
-  if(!school)throw apiError_('SCHOOL_NOT_FOUND','This enquiry link is not available.');
-  const all=findByField_('SchoolStructure','schoolId',school.id),allGroups=all.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],groups=requested.length?allGroups.filter(row=>requested.includes(row.code)):allGroups;
-  if(requested.length&&groups.length!==new Set(requested).size)throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link contains an unknown class group.');
+  const portal=resolvePublicSchool_(body.schoolCode);
+  if(!portal)throw apiError_('SCHOOL_NOT_FOUND','This enquiry link is not available.');
+  const {school,displaySchool,defaultGroup}=portal,all=findByField_('SchoolStructure','schoolId',school.id),allGroups=all.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],allowed=requested.length?requested:(defaultGroup?[defaultGroup]:[]),groups=allowed.length?allGroups.filter(row=>allowed.includes(row.code)):allGroups;
+  if(defaultGroup&&groups.some(row=>row.code!==defaultGroup))throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link is restricted to its school group.');
+  if(allowed.length&&groups.length!==new Set(allowed).size)throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link contains an unknown class group.');
   const groupIds=new Set(groups.map(row=>row.id)),boardById=new Map(all.filter(row=>row.entityType==='board').map(row=>[row.id,row.name]));
   const classes=all.filter(row=>row.entityType==='class'&&row.isActive!==false&&groupIds.has(row.parentId)).map(row=>({name:row.name,board:boardById.get(allGroups.find(group=>group.id===row.parentId)?.parentId)||'',groupCode:allGroups.find(group=>group.id===row.parentId)?.code||''}));
-  const setting=findByField_('SchoolSettings','schoolId',school.id).find(row=>row.settingKey==='heardSources');
-  return{school:{name:school.name,code:school.code},groups:groups.map(row=>({code:row.code,name:row.name})),classes,heardSources:setting?(typeof setting.valueJSON==='string'?JSON.parse(setting.valueJSON):setting.valueJSON):[]};
+  const setting=findByField_('SchoolSettings','schoolId',displaySchool.id).find(row=>row.settingKey==='heardSources')||findByField_('SchoolSettings','schoolId',school.id).find(row=>row.settingKey==='heardSources');
+  return{school:{name:displaySchool.name,code:displaySchool.code},groups:groups.map(row=>({code:row.code,name:row.name})),classes,heardSources:setting?(typeof setting.valueJSON==='string'?JSON.parse(setting.valueJSON):setting.valueJSON):[]};
 }
 
 function gradeAliases_(grade,boardName){
   const n=String(grade||'').match(/^Grade (\d+)$/i);
-  if(n){if(String(boardName).toLowerCase()==='not yet decided')return[`ssc ${n[1]}`.toLowerCase(),`cbse ${n[1]}`.toLowerCase()];return[`${String(boardName).toLowerCase()==='eurokids'?'':String(boardName)+' '}${n[1]}`.toLowerCase()]}
+  if(n){if(String(boardName).toLowerCase()==='not yet decided')return[`ssc ${n[1]}`.toLowerCase(),`cbse ${n[1]}`.toLowerCase()];if(String(boardName).toLowerCase()==='other schools')return[`ssc ${n[1]}`.toLowerCase(),`grade ${n[1]}`.toLowerCase()];return[`${String(boardName).toLowerCase()==='eurokids'?'':String(boardName)+' '}${n[1]}`.toLowerCase()]}
   if(String(boardName).toLowerCase()==='eurokids'&&grade==='LKG')return['e.jr'];
   if(String(boardName).toLowerCase()==='eurokids'&&grade==='UKG')return['e.sr'];
   return[String(grade||'').toLowerCase()];
 }
 
 function createPublicEnquiry_(body,requestId){
-  const school=findByField_('Schools','code',cleanText_(body.schoolCode)).find(row=>row.status==='active');
-  if(!school)throw apiError_('SCHOOL_NOT_FOUND','This enquiry link is not available.');
+  const portal=resolvePublicSchool_(body.schoolCode);
+  if(!portal)throw apiError_('SCHOOL_NOT_FOUND','This enquiry link is not available.');
+  const {school,defaultGroup}=portal;
   if(cleanText_(body.website))throw apiError_('INVALID_REQUEST','The submission could not be accepted.');
   const mobile=String(body.mobile||'').replace(/\D/g,'');
   if(!/^\d{10}$/.test(mobile))throw apiError_('VALIDATION_ERROR','Enter a valid 10-digit mobile number.');
   const parent=cleanText_(body.parent),children=Array.isArray(body.children)?body.children:[],followUp=cleanText_(body.followUp),today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
   if(!parent||!children.length||children.length>5)throw apiError_('VALIDATION_ERROR','Enter a parent name and details for 1 to 5 children.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(followUp)||followUp<today)throw apiError_('VALIDATION_ERROR','Choose a valid preferred follow-up date.');
-  const scope=findByField_('SchoolStructure','schoolId',school.id),boards=scope.filter(row=>row.entityType==='board'),allGroups=scope.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],groups=requested.length?allGroups.filter(row=>requested.includes(row.code)):allGroups,groupIds=new Set(groups.map(row=>row.id)),classes=scope.filter(row=>row.entityType==='class'&&groupIds.has(row.parentId));
+  const scope=findByField_('SchoolStructure','schoolId',school.id),boards=scope.filter(row=>row.entityType==='board'),allGroups=scope.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],allowed=requested.length?requested:(defaultGroup?[defaultGroup]:[]),groups=allowed.length?allGroups.filter(row=>allowed.includes(row.code)):allGroups;
+  if(defaultGroup&&groups.some(row=>row.code!==defaultGroup))throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link is restricted to its school group.');
+  if(allowed.length&&groups.length!==new Set(allowed).size)throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link contains an unknown class group.');
+  const groupIds=new Set(groups.map(row=>row.id)),classes=scope.filter(row=>row.entityType==='class'&&groupIds.has(row.parentId));
   const prepared=children.map(child=>{
     const grade=cleanText_(child.grade),boardName=cleanText_(child.board)||'SSC',board=boards.find(row=>row.name.toLowerCase()===boardName.toLowerCase());
-    const aliases=gradeAliases_(grade,boardName),matches=classes.filter(row=>aliases.includes(row.name.toLowerCase())),cls=boardName.toLowerCase()==='not yet decided'?matches[0]:matches.find(row=>boards.find(item=>item.id===groups.find(group=>group.id===row.parentId)?.parentId)?.id===board?.id),group=cls&&groups.find(row=>row.id===cls.parentId);
+    const selectedGroup=cleanText_(child.groupCode),aliases=gradeAliases_(grade,boardName),matches=classes.filter(row=>aliases.includes(row.name.toLowerCase())&&(!selectedGroup||groups.find(group=>group.id===row.parentId)?.code===selectedGroup)),cls=boardName.toLowerCase()==='not yet decided'?matches[0]:matches.find(row=>boards.find(item=>item.id===groups.find(group=>group.id===row.parentId)?.parentId)?.id===board?.id),group=cls&&groups.find(row=>row.id===cls.parentId);
+    if(defaultGroup&&selectedGroup&&selectedGroup!==defaultGroup)throw apiError_('INVALID_PORTAL_SCOPE','This enquiry link is restricted to its school group.');
+    if(boardName==='Other Schools'&&groups.filter(item=>item.code!==defaultGroup||!defaultGroup).length>1&&!selectedGroup)throw apiError_('VALIDATION_ERROR','Choose Kakatiya School or Sri Gayatri School.');
     if(!grade||!matches.length||!board||(boardName.toLowerCase()!=='not yet decided'&&(!cls||!group))||cls?.isActive===false)throw apiError_('VALIDATION_ERROR','Choose a class and board available at this school.');
     const name=cleanText_(child.name);if(!name)throw apiError_('VALIDATION_ERROR','Enter each child’s name.');
     return{name,grade,board,group:boardName.toLowerCase()==='not yet decided'?null:group,cls:boardName.toLowerCase()==='not yet decided'?null:cls,aadhaarAvailable:child.aadhaarAvailable===true};
@@ -96,7 +111,7 @@ function createPublicEnquiry_(body,requestId){
     const retry=cache.get(cacheKey);if(retry)return JSON.parse(retry);
     const dailyKey='public_enquiry_mobile_'+sha256Hex_(mobile+':'+today),daily=Number(cache.get(dailyKey)||0);if(daily>=4)throw apiError_('RATE_LIMIT','This phone number has submitted several enquiries today. Please call the school.');
     const existingFamily=findByField_('Families','mobile',mobile).find(row=>row.schoolId===school.id),existingChildren=existingFamily?findByField_('Students','familyId',existingFamily.id):[];
-    const newChildren=prepared.filter(child=>!existingChildren.some(row=>row.grade===child.grade&&String(row.name).trim().toLowerCase()===child.name.toLowerCase()));
+    const newChildren=prepared.filter(child=>!existingChildren.some(row=>row.grade===child.grade&&row.groupId===(child.group?.id||'')&&String(row.name).trim().toLowerCase()===child.name.toLowerCase()));
     if(!newChildren.length){const result={accepted:true,duplicate:true,message:'This student enquiry is already recorded. The school will contact you.'};cache.put(cacheKey,JSON.stringify(result),86400);return result}
     const now=nowIso_(),familyId=existingFamily?.id||newId_(),heard=Array.isArray(body.heard)?body.heard.slice(0,10):[],family={id:familyId,schoolId:school.id,parentName:parent,fatherName:parent,occupation:'',mobile,alternateMobile:'',reasonForChoosing:cleanText_(body.reasonForChoosing),heardJSON:heard,crmDataJSON:{id:familyId,parent,fatherName:parent,mobile,mobile2:'',heard}};
     const students=newChildren.map(child=>{const id=newId_(),record={id,schoolId:school.id,familyId,name:child.name,grade:child.grade,boardId:child.board.id,groupId:child.group?.id||'',classId:child.cls?.id||'',source:'Online Enquiry',heardJSON:heard,stage:'New Lead',followUpDate:followUp,remarks:'Online enquiry submitted',historyJSON:[{date:today,text:`Online enquiry received; preferred follow-up ${followUp}`}],crmDataJSON:{id,familyId,name:child.name,grade,board:child.board.name,group:child.group?.name||'',groups:child.group?[child.group.name]:[],source:'Online Enquiry',heard,created:today,followUp,stage:'New Lead',remarks:'Online enquiry submitted',history:[{date:today,text:`Online enquiry received; preferred follow-up ${followUp}`}],aadhaarAvailable:child.aadhaarAvailable}};return record});

@@ -30,7 +30,7 @@ export function normalizeSavedData(saved={}){
     student.grade=String(student.grade||'')
     student.stage=String(student.stage||'New Lead')
     student.board=normalizeBoard(student.board)
-    student.groups=resolvedGroups(data.schoolStructure,student.board,student.grade)
+    student.groups=resolvedGroups(data.schoolStructure,student.board,student.grade,student.groups?.[0]||student.group||'')
     student.history=Array.isArray(student.history)?student.history:[]
     student.heard=Array.isArray(student.heard)?student.heard:[]
     if(student.walkInId&&!WALK_IN_OUTCOMES.includes(student.walkInOutcome))student.walkInOutcome='Pending'
@@ -60,15 +60,15 @@ export function normalizeSavedData(saved={}){
   return data
 }
 
-function resolvedGroups(structure,board,grade){
-  if(!Array.isArray(structure)||!structure.length)return groupFor(board,grade)
+function resolvedGroups(structure,board,grade,preferredGroup=''){
+  if(!Array.isArray(structure)||!structure.length)return groupFor(board,grade,preferredGroup)
   let name=String(grade||''),normalized=String(board||'').toLowerCase()
-  if(/^Grade\s+\d+$/i.test(name))name=`${normalized==='eurokids'?'':normalized.toUpperCase()+' '}${name.match(/\d+/)[0]}`
+  if(/^Grade\s+\d+$/i.test(name))name=`${normalized==='eurokids'?'':normalized==='other schools'?'SSC ':normalized.toUpperCase()+' '}${name.match(/\d+/)[0]}`
   if(normalized==='eurokids'&&name==='LKG')name='E.Jr'
   if(normalized==='eurokids'&&name==='UKG')name='E.Sr'
   if(normalized==='ssc'&&name==='E.Jr')name='LKG'
   if(normalized==='ssc'&&name==='E.Sr')name='UKG'
-  const cls=structure.find(row=>row.entityType==='class'&&row.name.toLowerCase()===name.toLowerCase()),group=cls&&structure.find(row=>row.entityType==='group'&&row.id===cls.parentId)
+  const groupForClass=preferredGroup&&structure.find(row=>row.entityType==='group'&&row.name===preferredGroup),cls=structure.find(row=>row.entityType==='class'&&row.name.toLowerCase()===name.toLowerCase()&&(!groupForClass||row.parentId===groupForClass.id)),group=cls&&structure.find(row=>row.entityType==='group'&&row.id===cls.parentId)
   return group?[group.name]:groupFor(board,grade)
 }
 

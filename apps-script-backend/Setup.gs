@@ -87,7 +87,7 @@ function seedSchoolConfiguration_(ss) {
 }
 
 // Idempotent, private admin operation used to establish the requested school portals.
-function provisionAdditionalSchoolPortals_(){
+function provisionAdditionalSchoolPortals_(actorUserId){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
     const now=nowIso_(),joshi=findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
@@ -95,16 +95,86 @@ function provisionAdditionalSchoolPortals_(){
     const primary=findByField_('StaffUsers','username','shared-staff')[0];
     if(!primary)throw apiError_('STAFF_NOT_CONFIGURED','The existing 2028 portal user is missing.');
     const primaryRecord=readRecord_('StaffUsers',primary.id).record;
-    primaryRecord.schoolId=joshi.id;primaryRecord.groupScopeJSON=[];primaryRecord.updatedAt=now;
-    const primaryFound=readRecord_('StaffUsers',primary.id);primaryFound.sheet.getRange(primaryFound.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',primaryRecord)]);
+    if(primaryRecord.schoolId!==joshi.id||JSON.stringify(primaryRecord.groupScopeJSON||[])!=='[]'){
+      primaryRecord.schoolId=joshi.id;primaryRecord.groupScopeJSON=[];primaryRecord.updatedAt=now;
+      const primaryFound=readRecord_('StaffUsers',primary.id);primaryFound.sheet.getRange(primaryFound.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',primaryRecord)]);
+    }
+    const schoolSpecs=[
+      {name:'Kakatiya School',code:'KAKATIYA-SCHOOL',portalUser:'portal-kakatiya',accessCode:'2025',groupCode:'group:kakatiya-school',groupName:'Kakatiya School',gradeLimit:10,count:20},
+      {name:'Sri Gayatri School',code:'SRI-GAYATRI-SCHOOL',portalUser:'portal-sri-gayatri',accessCode:'2026',groupCode:'group:sri-gayatri-school',groupName:'Sri Gayatri School',gradeLimit:7,count:5},
+    ];
+    schoolSpecs.forEach(spec=>{
+      const group=findByField_('SchoolStructure','code',spec.groupCode)[0];
+      if(!group||group.schoolId!==joshi.id)provisionSchoolPortal_(spec,now);
+    });
+    const moved=mergeOtherSchoolGroupsIntoJoshi_(joshi,schoolSpecs,now,actorUserId||'system-setup');
     const joshiGroups=findByField_('SchoolStructure','schoolId',joshi.id).filter(row=>row.entityType==='group');
-    provisionPortalUser_('portal-2029','2029',joshi.id,joshiGroups.filter(row=>row.code!=='group:eurokids').map(row=>row.code),'school-admin',now);
-    provisionPortalUser_('portal-2030','2030',joshi.id,joshiGroups.filter(row=>row.code==='group:eurokids').map(row=>row.code),'school-admin',now);
-    const kakatiya=provisionSchoolPortal_({name:'Kakatiya School',code:'KAKATIYA-SCHOOL',portalUser:'portal-kakatiya',accessCode:'2025',groupCode:'group:kakatiya-school',groupName:'Kakatiya School',gradeLimit:10,count:20},now);
-    const gayatri=provisionSchoolPortal_({name:'Sri Gayatri School',code:'SRI-GAYATRI-SCHOOL',portalUser:'portal-sri-gayatri',accessCode:'2026',groupCode:'group:sri-gayatri-school',groupName:'Sri Gayatri School',gradeLimit:7,count:5},now);
+    setPortalScope_('portal-2029','2029',joshi.id,joshiGroups.filter(row=>row.code!=='group:eurokids').map(row=>row.code),'school-admin',now);
+    setPortalScope_('portal-2030','2030',joshi.id,joshiGroups.filter(row=>row.code==='group:eurokids').map(row=>row.code),'school-admin',now);
+    setPortalScope_('portal-kakatiya','2025',joshi.id,['group:kakatiya-school'],'school-admin',now);
+    setPortalScope_('portal-sri-gayatri','2026',joshi.id,['group:sri-gayatri-school'],'school-admin',now);
     clearBootstrapCache_();
-    return{ok:true,portals:[{name:'Joshi’s Vidyaniketan',code:'2028',groups:'All current groups'},{name:'Joshi’s Vidyaniketan',code:'2029',groups:'All except EUROKIDS'},{name:'Joshi’s Vidyaniketan',code:'2030',groups:'EUROKIDS only'},kakatiya, gayatri]};
+    return{ok:true,mergedGroups:moved.groups,updatedRecords:moved.records,portals:[{name:"Joshi's Group of Schools",code:'2028',groups:'SSC, CBSE, EuroKids and Other Schools'},{name:"Joshi's Group of Schools",code:'2029',groups:'All except EUROKIDS'},{name:"Joshi's Group of Schools",code:'2030',groups:'EUROKIDS only'},{name:'Kakatiya School',code:'2025',groups:'Kakatiya School only'},{name:'Sri Gayatri School',code:'2026',groups:'Sri Gayatri School only'}]};
   }finally{lock.releaseLock();}
+}
+
+function setPortalScope_(username,code,schoolId,groupScope,role,now){
+  const user=findByField_('StaffUsers','username',username)[0];
+  if(!user){provisionPortalUser_(username,code,schoolId,groupScope,role,now);return;}
+  const record=readRecord_('StaffUsers',user.id).record;
+  if(record.schoolId===schoolId&&JSON.stringify(record.groupScopeJSON||[])===JSON.stringify(groupScope))return;
+  record.schoolId=schoolId;record.groupScopeJSON=groupScope;record.updatedAt=now;
+  const found=readRecord_('StaffUsers',record.id);found.sheet.getRange(found.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',record)]);
+}
+
+function mergeOtherSchoolGroupsIntoJoshi_(joshi,specs,now,actorUserId){
+  const structureSheet=tableSheet_('SchoolStructure'),structureValues=structureSheet.getDataRange().getValues();
+  const structure=recordsFromTableValues_('SchoolStructure',structureValues);
+  let board=structure.find(row=>row.schoolId===joshi.id&&row.entityType==='board'&&row.code==='board:other-schools');
+  if(!board){
+    board={id:newId_(),schoolId:joshi.id,entityType:'board',parentId:'',code:'board:other-schools',name:'Other Schools',sortOrder:5,isActive:true,promotesToId:'',externalExit:false,createdAt:now,updatedAt:now};
+    structureSheet.appendRow(recordToRow_('SchoolStructure',board));
+  }
+  const yearMap=new Map(findByField_('AcademicYears','schoolId',joshi.id).map(row=>[row.label,row.id]));
+  const sources=new Map();
+  specs.forEach(spec=>{const source=findByField_('Schools','code',spec.code).find(row=>row.status==='active');if(!source)throw apiError_('SCHOOL_NOT_CONFIGURED','Missing school '+spec.name+'.');sources.set(spec.code,source);});
+  // Preflight every capacity row before moving any school record.
+  specs.forEach(spec=>{
+    const source=sources.get(spec.code),sourceYears=new Map(findByField_('AcademicYears','schoolId',source.id).map(row=>[row.id,row.label]));
+    findByField_('CapacityPlan','schoolId',source.id).forEach(plan=>{const targetYear=yearMap.get(sourceYears.get(plan.academicYearId));if(targetYear&&findByField_('CapacityPlan','classId',plan.classId).some(existing=>existing.id!==plan.id&&existing.schoolId===joshi.id&&existing.academicYearId===targetYear))throw apiError_('DUPLICATE_CAPACITY_PLAN','A Joshi capacity row already exists for '+spec.name+'. Resolve it before merging.');});
+  });
+  const totals={groups:0,records:0};
+  specs.forEach((spec,index)=>{
+    const source=sources.get(spec.code);let group=findByField_('SchoolStructure','code',spec.groupCode)[0];
+    if(!group)throw apiError_('GROUP_NOT_CONFIGURED','Missing group '+spec.groupName+'.');
+    const sourceSchoolId=group.schoolId,classRows=findByField_('SchoolStructure','schoolId',sourceSchoolId).filter(row=>row.entityType==='class'&&row.parentId===group.id),classIds=new Set(classRows.map(row=>row.id));
+    const sourceYears=new Map(findByField_('AcademicYears','schoolId',source.id).map(row=>[row.id,row.label]));
+    if(group.schoolId!==joshi.id||group.parentId!==board.id){
+      const before={schoolId:group.schoolId,parentId:group.parentId};group.schoolId=joshi.id;group.parentId=board.id;group.sortOrder=7+index;group.updatedAt=now;
+      const found=readRecord_('SchoolStructure',group.id);found.sheet.getRange(found.row,1,1,TABLES.SchoolStructure.length).setValues([recordToRow_('SchoolStructure',group)]);totals.groups++;
+      appendAudit_(actorUserId,'merge','SchoolStructure',group.id,newId_(),'merge-'+group.id,before,{schoolId:joshi.id,parentId:board.id});
+    }
+    classRows.forEach(cls=>{if(cls.schoolId===joshi.id)return;cls.schoolId=joshi.id;cls.updatedAt=now;const found=readRecord_('SchoolStructure',cls.id);found.sheet.getRange(found.row,1,1,TABLES.SchoolStructure.length).setValues([recordToRow_('SchoolStructure',cls)]);totals.records++;});
+    const walkInIds=new Set(findByField_('WalkIns','schoolId',source.id).map(row=>row.id));
+    const remapYear=record=>{if(record.academicYearId&&sourceYears.has(record.academicYearId)){const target=yearMap.get(sourceYears.get(record.academicYearId));if(target)record.academicYearId=target;}};
+    ['Families','Students','WalkIns','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan'].forEach(table=>{
+      findByField_(table,'schoolId',source.id).forEach(record=>{
+        remapYear(record);
+        if(table==='Students'){record.boardId=board.id;record.groupId=group.id;if(record.crmDataJSON&&typeof record.crmDataJSON==='object')record.crmDataJSON={...record.crmDataJSON,board:'Other Schools',group:group.name,groups:[group.name]};}
+        if(table==='CapacityPlan')record.groupId=group.id;
+        record.schoolId=joshi.id;record.updatedAt=now;
+        const found=readRecord_(table,record.id);found.sheet.getRange(found.row,1,1,TABLES[table].length).setValues([recordToRow_(table,record)]);totals.records++;
+      });
+    });
+    // Catch students already consolidated by an interrupted earlier attempt.
+    findByField_('Students','schoolId',joshi.id).filter(row=>classIds.has(row.classId)&&row.boardId!==board.id).forEach(record=>{record.boardId=board.id;record.groupId=group.id;if(record.crmDataJSON&&typeof record.crmDataJSON==='object')record.crmDataJSON={...record.crmDataJSON,board:'Other Schools',group:group.name,groups:[group.name]};record.updatedAt=now;const found=readRecord_('Students',record.id);found.sheet.getRange(found.row,1,1,TABLES.Students.length).setValues([recordToRow_('Students',record)]);totals.records++;});
+    const childSheet=tableSheet_('WalkInChildren'),children=childSheet.getDataRange().getValues();
+    for(let i=1;i<children.length;i++){const child=rowToRecord_('WalkInChildren',children[i]);if(walkInIds.has(child.walkInId)&&child.boardId!==board.id){child.boardId=board.id;if(child.crmDataJSON&&typeof child.crmDataJSON==='object')child.crmDataJSON={...child.crmDataJSON,board:'Other Schools',group:group.name};child.updatedAt=now;childSheet.getRange(i+1,1,1,TABLES.WalkInChildren.length).setValues([recordToRow_('WalkInChildren',child)]);totals.records++;}}
+  });
+  invalidateBootstrapTable_('SchoolStructure');
+  ['Families','Students','WalkIns','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan'].forEach(invalidateBootstrapTable_);
+  appendAudit_(actorUserId,'merge','Schools',joshi.id,newId_(),'merge-other-schools-summary',{schoolIds:specs.map(spec=>sources.get(spec.code).id)},{boardId:board.id,groups:specs.map(spec=>spec.groupCode),records:totals.records});
+  return totals;
 }
 
 function provisionPortalUser_(username,code,schoolId,groupScope,role,now){

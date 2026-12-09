@@ -1,7 +1,7 @@
 import {makeCapacityData} from './capacityData.js'
 
 export const GROUPS=['EUROKIDS','SSC KG','SSC 1-5','SSC 6-10','CBSE 1-5','CBSE 6-10']
-export const BOARDS=['SSC','CBSE','EuroKids','Not Yet Decided']
+export const BOARDS=['SSC','CBSE','EuroKids','Other Schools','Not Yet Decided']
 export const CLASSES=['PG','Nursery','LKG','UKG','E.Jr','E.Sr',...Array.from({length:10},(_,i)=>`Grade ${i+1}`)]
 export const CONTACT_STAGES=['Contacted - Seems Positive','Contacted - Seems Negative','Contacted - Undecided','Contacted - Not Answering','Not Contacted']
 export const WALK_IN_STAGES=['Walk-in Positive','Walk-in Negative - Not Interested','Walk-in Negative - Fees Concern','Walk-in Negative - Long Distance Concern','Walk-in Negative - Other Reason']
@@ -30,9 +30,10 @@ export const isAdmissionStage=stage=>ADMISSION_STAGES.includes(stage)
 
 export function normalizeBoard(board){const value=String(board||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-');if(value==='eurokids'||value==='euro kids')return'EuroKids';if(value==='ssc')return'SSC';if(value==='cbse')return'CBSE';if(value==='not yet decided'||!value)return'Not Yet Decided';return board}
 export function normalizeGroupName(group){return String(group||'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ').trim().toLowerCase()}
-export function groupFor(board,grade){
+export function groupFor(board,grade,selectedGroup=''){
  board=normalizeBoard(board)
  if(board==='Not Yet Decided')return[]
+ if(board==='Other Schools')return selectedGroup?[selectedGroup]:[]
  const early=['PG','PG-2','Nursery','Nursery-2','LKG','UKG','E.Jr','E.Jr-2','E.Sr','E.Sr-2'].includes(grade)
  if(early){if(board==='EuroKids')return ['EUROKIDS'];if(board==='SSC')return ['SSC KG'];return[]}
  const n=Number(String(grade||'').replace('Grade ',''));if(!n)return[]
