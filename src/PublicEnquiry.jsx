@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {GraduationCap} from 'lucide-react'
 import {HEARD_SOURCES} from './data.js'
 import {classLabel} from './helpers.js'
@@ -12,20 +12,21 @@ const classNamesFor=(rows,grade)=>rows.filter(row=>uiGrade(row.name)===grade)
 export function PublicEnquiry({schoolCode,groupCodes=[]}){
  const [configuration,setConfiguration]=useState(null),[configError,setConfigError]=useState('')
  const [form,setForm]=useState({parent:'',mobile:'',children:[{name:'',grade:'',board:defaultBoard(schoolCode),aadhaarAvailable:null}],heard:[],followUp:'',website:''}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false)
+ const idempotencyKey=useRef(newIdempotencyKey())
  const isJoshi=schoolCode==='JOSHI-VIDYANIKETAN'
  useEffect(()=>{let active=true;backendApi.publicConfiguration(schoolCode,groupCodes).then(value=>{if(active){setConfiguration(value);setConfigError('')}}).catch(reason=>{if(active)setConfigError(reason.message||'The enquiry form could not load. Contact the school directly.')});return()=>{active=false}},[schoolCode,groupCodes.join('|')])
  const classRows=configuration?.classes||[]
  const classes=useMemo(()=>[...new Set(classRows.map(row=>uiGrade(row.name)))],[classRows])
  const sourceOptions=configuration?.heardSources?.length?configuration.heardSources:HEARD_SOURCES
- const set=(key,value)=>setForm(current=>({...current,[key]:value}))
+ const set=(key,value)=>{idempotencyKey.current=newIdempotencyKey();setForm(current=>({...current,[key]:value}))}
  const boardsForGrade=grade=>[...new Set(classNamesFor(classRows,grade).map(row=>row.board))]
  const groupOptions=(grade,board)=>{const codes=new Set(classRows.filter(row=>uiGrade(row.name)===grade&&row.board===board).map(row=>row.groupCode));return(configuration?.groups||[]).filter(group=>codes.has(group.code))}
  const availableBoards=grade=>{const boards=boardsForGrade(grade);return isJoshi?[...boards,'Not Yet Decided']:boards}
- const updateChild=(index,key,value)=>setForm(current=>({...current,children:current.children.map((child,i)=>i===index?{...child,[key]:value}:child)}))
- const updateGrade=(index,grade)=>{const choices=availableBoards(grade),child=form.children[index],board=choices.includes(child.board)?child.board:(choices.find(value=>value!=='Not Yet Decided')||defaultBoard(schoolCode)),groups=groupOptions(grade,board);setForm(current=>({...current,children:current.children.map((row,i)=>i===index?{...row,grade,board,groupCode:groups.some(group=>group.code===row.groupCode)?row.groupCode:groups.length===1?groups[0].code:''}:row)}))}
- const addChild=()=>setForm(current=>current.children.length<5?{...current,children:[...current.children,{name:'',grade:'',board:defaultBoard(schoolCode),aadhaarAvailable:null}]}:current)
+ const updateChild=(index,key,value)=>{idempotencyKey.current=newIdempotencyKey();setForm(current=>({...current,children:current.children.map((child,i)=>i===index?{...child,[key]:value}:child)}))}
+ const updateGrade=(index,grade)=>{idempotencyKey.current=newIdempotencyKey();const choices=availableBoards(grade),child=form.children[index],board=choices.includes(child.board)?child.board:(choices.find(value=>value!=='Not Yet Decided')||defaultBoard(schoolCode)),groups=groupOptions(grade,board);setForm(current=>({...current,children:current.children.map((row,i)=>i===index?{...row,grade,board,groupCode:groups.some(group=>group.code===row.groupCode)?row.groupCode:groups.length===1?groups[0].code:''}:row)}))}
+ const addChild=()=>{idempotencyKey.current=newIdempotencyKey();setForm(current=>current.children.length<5?{...current,children:[...current.children,{name:'',grade:'',board:defaultBoard(schoolCode),aadhaarAvailable:null}]}:current)}
  const toggleHeard=(item,checked)=>set('heard',checked?[...new Set([...form.heard,item])]:form.heard.filter(value=>value!==item))
- async function submit(event){event.preventDefault();if(busy||!configuration)return;setBusy(true);setError('');try{await backendApi.publicEnquiry(schoolCode,{...form,groupCodes,idempotencyKey:newIdempotencyKey()});setSent(true)}catch(reason){setError(reason.message||'Could not send your enquiry. Please contact the school directly.')}finally{setBusy(false)}}
+ async function submit(event){event.preventDefault();if(busy||!configuration)return;setBusy(true);setError('');try{await backendApi.publicEnquiry(schoolCode,{...form,groupCodes,idempotencyKey:idempotencyKey.current});setSent(true)}catch(reason){setError(reason.message||'Could not send your enquiry. Please contact the school directly.')}finally{setBusy(false)}}
  if(sent)return <main className="public-enquiry-page"><section className="public-enquiry-card public-enquiry-success"><div className="backend-gate-mark"><GraduationCap size={25}/></div><span className="eyebrow">ENQUIRY RECEIVED</span><h1>Thank you, {form.parent}.</h1><p>{configuration?.school.name||portalName(schoolCode)} has received your enquiry. The admissions office will contact you on the date you selected.</p></section></main>
  return <main className="public-enquiry-page"><header className="public-enquiry-brand"><span className="journal-brand-mark"><GraduationCap size={23}/></span><span><strong>{configuration?.school.name||portalName(schoolCode)}</strong><small>ADMISSIONS ENQUIRY</small></span></header><form className="public-enquiry-card" onSubmit={submit}><div className="eyebrow">PARENT ENQUIRY FORM</div><h1>Tell us about your child</h1><p className="public-enquiry-intro">Share a few details and our admissions office will get in touch.</p>
   {configError&&<p className="enquiry-error-summary" role="alert">{configError}</p>}

@@ -6,7 +6,7 @@ const NAV_ITEMS=[
   ['Capacity Planning',School],
 ]
 
-export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mobileNav,setMobileNav,saveStatus,onAddEnquiry,onShareEnquiry,parentEnquiryLink,onCopyParentLink,onCloseParentLink,onSignOut,schoolName,children,overlays}){
+export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mobileNav,setMobileNav,saveStatus,onRetrySave,onAddEnquiry,onShareEnquiry,parentEnquiryLink,onCopyParentLink,onCloseParentLink,onSignOut,schoolName,children,overlays}){
   return <div className="app-shell journal-shell">
     <header className="journal-masthead">
       <div className="journal-topline">
@@ -20,6 +20,7 @@ export function AppShell({page,setPage,onOpenRecords,year,years,onYearChange,mob
         <button type="button" className="journal-mobile-toggle" aria-label={mobileNav?'Close navigation':'Open navigation'} aria-expanded={mobileNav} onClick={()=>setMobileNav(value=>!value)}><Menu size={19}/></button>
         <div className="journal-actions">
           <span className={`journal-save-state ${saveStatus==='error'?'is-error':''} ${saveStatus==='saving'?'is-saving':''}`} role="status" aria-live="polite"><i/>{saveStatus==='saving'?'Saving…':saveStatus==='error'?'Not saved':'Saved'}</span>
+          {saveStatus==='error'&&<button type="button" className="journal-retry-save" onClick={onRetrySave}>Retry save</button>}
           <button type="button" className="journal-share-button" onClick={onShareEnquiry}><Copy size={15}/> Copy parent link</button>
           {page!=='New Enquiry'&&<button type="button" className="journal-add-button" onClick={onAddEnquiry}><span aria-hidden="true">+</span> New enquiry</button>}
           <button type="button" className="journal-signout" onClick={onSignOut}>Sign out</button>

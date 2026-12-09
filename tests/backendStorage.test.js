@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeInitialData} from '../src/data.js'
 import {CAPACITY_GROUPS} from '../src/capacityData.js'
-import {buildMigrationPlan,businessCounts,isRemoteDeleteConflict} from '../src/services/backendStorage.js'
+import {buildMigrationPlan,businessCounts,isRemoteDeleteConflict,stableIdempotencyKey} from '../src/services/backendStorage.js'
 
 function configuration(){
  const school={id:'school-test-id',code:'JOSHI-VIDYANIKETAN',name:"Joshi's Vidyaniketan"}
@@ -61,4 +61,14 @@ test('backend sync creates UI defaults absent at login and still detects remote 
  assert.equal(isRemoteDeleteConflict('SchoolSettings|SETTING-heardSources',true,initialRemoteIds),false)
  assert.equal(isRemoteDeleteConflict('Families|family-present-at-login',true,initialRemoteIds),true)
  assert.equal(isRemoteDeleteConflict('Families|family-created-locally',false,initialRemoteIds),false)
+})
+
+test('a retried write reuses its idempotency key while a changed write gets a new key',()=>{
+ const keys=new Map();let created=0;const createKey=()=>`retry-key-${++created}`
+ const first=stableIdempotencyKey(keys,'update|Students|student-1|3|patch',createKey)
+ assert.equal(stableIdempotencyKey(keys,'update|Students|student-1|3|patch',createKey),first)
+ assert.notEqual(stableIdempotencyKey(keys,'update|Students|student-1|4|patch',createKey),first)
+ const deletion=stableIdempotencyKey(keys,'delete|Students|student-2|1',createKey)
+ assert.equal(stableIdempotencyKey(keys,'delete|Students|student-2|1',createKey),deletion)
+ assert.equal(created,3)
 })

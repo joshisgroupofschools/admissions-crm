@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {CAPACITY_GROUPS,makeCapacityData,boardCapacity,groupCapacity,groupScopeTotals,capacityLocation,capacityRows,syncCapacityAdmissions} from '../src/capacityData.js'
-import {makeInitialData,groupFor} from '../src/data.js'
+import {makeInitialData,groupFor,walkInStageFor,walkInLossReason,WALKIN_LOST_STAGES} from '../src/data.js'
 import {promotionFor} from '../src/calculations/capacity.js'
 import {aggregateWalkInOutcome,mockAdapter,normalizeSavedData} from '../src/adapters/mockAdapter.js'
 import {normalizeMobile} from '../src/mobile.js'
@@ -116,6 +116,17 @@ test('merging duplicate leads keeps the furthest valid stage and flags conflicti
   assert.equal(mergedStudentStage('Walk-in Fees Concern','Contacted - Seems Positive'),'Walk-in Fees Concern')
   assert.equal(mergedStudentStage('Admission Form Taken','All Done'),'All Done')
   assert.equal(mergedStudentStage('Lost','Lost'),'Lost')
+})
+
+test('walk-in concerns stay active and only not-interested closes the lead',()=>{
+  assert.deepEqual(WALKIN_LOST_STAGES,['Lost','Walk-in Negative - Not Interested'])
+  assert.equal(walkInStageFor('Negative'),'Walk-in Negative')
+  assert.equal(walkInStageFor('Negative - Not Interested'),'Lost')
+  assert.equal(walkInLossReason('Negative'),'')
+  assert.equal(walkInLossReason('Negative - Not Interested'),'Not Interested')
+  for (const stage of ['Walk-in Negative - Fees Concern','Walk-in Negative - Long Distance Concern','Walk-in Negative - Other Reason','Walk-in Fees Concern','Walk-in Other Issue']) {
+    assert.equal(WALKIN_LOST_STAGES.includes(stage),false,`${stage} should remain follow-up work`)
+  }
 })
 
 test('unconfirmed board preference is not assigned to multiple groups',()=>{

@@ -185,8 +185,15 @@ export function activateBackendSession(token,loaded){
   // documents) that may not yet have a corresponding server row. Remember the
   // IDs that really existed at login so these defaults can be created once,
   // while a row deleted by another user is still reported as a conflict.
-  backendContext={token,config:loaded.config,versions,records,initialRemoteIds:new Set(records.keys()),baseline:copy(loaded.data)}
+  backendContext={token,config:loaded.config,versions,records,initialRemoteIds:new Set(records.keys()),baseline:copy(loaded.data),pendingIdempotencyKeys:new Map()}
 }
+
+export function stableIdempotencyKey(keys,signature,createKey=()=>`live-${newIdempotencyKey()}`){
+  if(!keys.has(signature))keys.set(signature,createKey())
+  return keys.get(signature)
+}
+
+function idempotencyKeyFor(signature){return stableIdempotencyKey(backendContext.pendingIdempotencyKeys,signature)}
 
 export function clearBackendSession(){backendContext=null;saveQueue=Promise.resolve()}
 
@@ -222,20 +229,25 @@ async function syncSnapshot(nextData){
         if(same)continue
         if(!old)throw new Error(`The shared ${table} record ${record.id} changed on another device. Refresh before saving.`)
         const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
+        const patch=Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id'))
+        const keySignature=`update|${table}|${record.id}|${version}|${JSON.stringify(patch)}`
         updates.push((async()=>{
-          const saved=await backendApi.update(token,table,record.id,Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id')),version,`live-update-${table}-${record.id}-${newIdempotencyKey()}`)
+          const saved=await backendApi.update(token,table,record.id,patch,version,idempotencyKeyFor(keySignature))
           versions.set(`${table}|${record.id}`,Number(saved.item?.version||version+1));remoteRows.set(`${table}|${record.id}`,saved.item)
+          backendContext.pendingIdempotencyKeys.delete(keySignature)
         })())
       }
       if(pendingCreates.length)pendingBundle[table]=pendingCreates
     }
     if(Object.keys(pendingBundle).length){
-      const saved=await backendApi.createBundle(token,pendingBundle,`live-create-bundle-${newIdempotencyKey()}`)
+      const createSignature=`create|${JSON.stringify(pendingBundle)}`
+      const saved=await backendApi.createBundle(token,pendingBundle,idempotencyKeyFor(createSignature))
       for(const [table,result] of Object.entries(saved.tables||{})){
         const rows=result.items||[]
         if(rows.length!==(pendingBundle[table]||[]).length)throw new Error(`The shared database returned an incomplete ${table} save.`)
         for(const item of rows){const key=`${table}|${item.id}`;versions.set(key,Number(item.version||1));remoteRows.set(key,item);initialRemoteIds.add(key)}
       }
+      backendContext.pendingIdempotencyKeys.delete(createSignature)
     }
   }catch(error){createError=error}  const updateResults=await Promise.allSettled(updates)
   if(createError)throw createError
@@ -248,7 +260,10 @@ async function syncSnapshot(nextData){
       if(keep.has(record.id))continue
       const remote=remoteRows.get(`${table}|${record.id}`)
       if(!remote)continue
-      await backendApi.delete(token,table,record.id,versions.get(`${table}|${record.id}`)??Number(remote.version||0),`live-delete-${table}-${record.id}-${newIdempotencyKey()}`)
+      const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
+      const keySignature=`delete|${table}|${record.id}|${version}`
+      await backendApi.delete(token,table,record.id,version,idempotencyKeyFor(keySignature))
+      backendContext.pendingIdempotencyKeys.delete(keySignature)
       versions.delete(`${table}|${record.id}`);remoteRows.delete(`${table}|${record.id}`);initialRemoteIds.delete(`${table}|${record.id}`)
     }
   }

@@ -1,8 +1,6 @@
 import {useMemo,useState} from 'react'
 import {ArrowDownRight,CalendarDays,CalendarRange,CheckCircle2,ChevronRight,ClipboardCheck,Clock3,GraduationCap,Target,Users} from 'lucide-react'
-import {BOARDS,CLASSES,FORMALITY_STAGES,GROUPS,HEARD_SOURCES,SOURCES,formalitiesStage,normalizeBoard,normalizeGroupName,isAdmissionStage,studentMatchesBoard} from './data'
-import {localDateISO} from './data'
-import {capacityByGroup} from './calculations/capacity'
+import {FORMALITY_STAGES,HEARD_SOURCES,SOURCES,formalitiesStage,normalizeBoard,normalizeGroupName,isAdmissionStage,studentMatchesBoard,localDateISO} from './data'
 import {CAPACITY_GROUPS,capacityGroupsFor,capacityRows,groupCapacity} from './capacityData'
 import {classLabel} from './helpers'
 
