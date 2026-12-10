@@ -1,8 +1,9 @@
-import {Copy,GraduationCap,LayoutDashboard,ListTodo,Menu,School,X} from 'lucide-react'
+import {Copy,GraduationCap,LayoutDashboard,ListTodo,Menu,School,UsersRound,X} from 'lucide-react'
 
 const NAV_ITEMS=[
   ['Dashboard',LayoutDashboard],
   ['Enquiries & Follow-ups',ListTodo],
+  ['Student Roster',UsersRound],
   ['Capacity Planning',School],
 ]
 

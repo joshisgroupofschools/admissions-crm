@@ -41,6 +41,8 @@ export const backendApi={
   logout:token=>request({action:'logout',token}),
   bootstrap:token=>request({action:'records.bootstrap',token}),
   list:(token,entity,options={})=>request({action:'records.list',token,entity,...options}),
+  syncRosterSnapshot:(token,sourceSystem,academicYear,records,idempotencyKey)=>request({action:'roster.syncSnapshot',token,sourceSystem,academicYear,records,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
+  refreshKakatiyaRoster:(token,idempotencyKey)=>request({action:'roster.refreshKakatiya',token,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
   get:(token,entity,id)=>request({action:'records.get',token,entity,id}),
   create:(token,entity,record,idempotencyKey)=>request({action:'records.create',token,entity,record,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),
   createBatch:(token,entity,records,idempotencyKey)=>request({action:'records.createBatch',token,entity,records,idempotencyKey:requireIdempotencyKey(idempotencyKey)}),

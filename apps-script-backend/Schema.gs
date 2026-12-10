@@ -7,6 +7,7 @@ const TABLES = {
   Sessions: ['id','userId','createdAt','expiresAt','lastSeenAt','revokedAt'],
   Families: ['id','schoolId','parentName','fatherName','occupation','mobile','alternateMobile','reasonForChoosing','heardJSON','createdAt','updatedAt','createdBy','updatedBy','version','crmDataJSON'],
   Students: ['id','schoolId','familyId','admissionNumber','name','dateOfBirth','gender','boardId','groupId','classId','grade','source','heardJSON','stage','followUpDate','remarks','historyJSON','remarkHistoryJSON','walkInId','walkInOutcome','lossReason','lossReasonDetail','previousSchool','createdAt','updatedAt','createdBy','updatedBy','version','crmDataJSON'],
+  StudentRoster: ['id','schoolId','sourceSystem','sourceKey','academicYear','admissionNumber','rollNumber','studentName','className','section','dateOfBirth','gender','parentName','fatherName','motherName','phone','alternatePhone','fatherMobile','motherMobile','boardId','groupId','classId','sourceActive','expectedToLeave','destinationSchool','leavingReason','staffNotes','sourceUpdatedAt','sourceFetchedAt','lastSyncId','createdAt','updatedAt','createdBy','updatedBy','version'],
   WalkIns: ['id','schoolId','familyId','submittedAt','fatherName','occupation','parentMobile','secondaryMobile','reasonForChoosing','heardJSON','outcome','followUpDate','remarks','status','createdAt','updatedAt','createdBy','updatedBy','version','crmDataJSON'],
   WalkInChildren: ['id','walkInId','position','name','classId','grade','boardId','dateOfBirth','gender','previousSchool','createdAt','updatedAt','createdBy','updatedBy','version','crmDataJSON'],
   WalkInLinks: ['id','walkInId','studentId','familyId','createdAt','createdBy','crmDataJSON','version'],
@@ -20,8 +21,8 @@ const TABLES = {
   AuditLog: ['id','actorUserId','action','entityType','entityId','requestId','idempotencyKey','occurredAt','beforeJSON','afterJSON'],
 };
 
-const API_ENTITIES = new Set(['Schools','AcademicYears','SchoolStructure','SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
-const API_MUTABLE_ENTITIES = new Set(['AcademicYears','SchoolSettings','Families','Students','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
+const API_ENTITIES = new Set(['Schools','AcademicYears','SchoolStructure','SchoolSettings','Families','Students','StudentRoster','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
+const API_MUTABLE_ENTITIES = new Set(['AcademicYears','SchoolSettings','Families','Students','StudentRoster','WalkIns','WalkInChildren','WalkInLinks','FollowUps','Admissions','Retention','RetentionHistory','PromotionHistory','CapacityPlan']);
 const JSON_FIELDS = new Set(['heardJSON','historyJSON','remarkHistoryJSON','valueJSON','beforeJSON','afterJSON','crmDataJSON','groupScopeJSON']);
 const PASSWORD_ITERATIONS = 1;
 const SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
@@ -88,7 +89,7 @@ function rowToRecord_(tableName, row) {
       try { record[field] = JSON.parse(value); } catch (_) { record[field] = value; }
     } else if (field === 'version' || field === 'position' || field === 'sortOrder' || field === 'passwordIterations') {
       record[field] = value === '' || value == null ? 0 : Number(value);
-    } else if (field === 'isCurrent' || field === 'isActive' || field === 'externalExit' || field === 'promotionApplied') {
+    } else if (field === 'isCurrent' || field === 'isActive' || field === 'sourceActive' || field === 'expectedToLeave' || field === 'externalExit' || field === 'promotionApplied') {
       record[field] = value === true || value === 'true';
     } else record[field] = value == null ? '' : String(value);
   });

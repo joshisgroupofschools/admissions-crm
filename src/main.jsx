@@ -10,4 +10,5 @@ import './easy-neat.css'
 import './crm-theme.css'
 import './admissions-journal.css'
 import './shared-design-theme.css'
+import './roster.css'
 createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>)

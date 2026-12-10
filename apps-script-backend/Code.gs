@@ -7,6 +7,10 @@ function initializeBackend() {
   return initializeBackendDatabase_();
 }
 
+// Private source workbook used by the Kakatiya roster connector. The connector
+// reads only its Students tab and academic-year label, never fee tables.
+const KAKATIYA_ROSTER_SPREADSHEET_ID = '1mdQ2KDmMlfKs1vnYeiG0R0ZmPNrnPJF4w3qaUetXyQQ';
+
 function doPost(event) {
   const requestId = newId_();
   let body;
@@ -47,6 +51,12 @@ function dispatchApi_(body, requestId) {
     case 'portals.provision':
       if(user.role!=='admin')throw apiError_('FORBIDDEN','Only the existing administrator can provision school portals.');
       return provisionAdditionalSchoolPortals_(user.id);
+    case 'roster.syncSnapshot':
+      if(user.role!=='admin')throw apiError_('FORBIDDEN','Only the administrator can synchronize ERP roster records.');
+      return idempotentRosterSnapshot_(body,user,requestId);
+    case 'roster.refreshKakatiya':
+      if(user.role!=='admin')throw apiError_('FORBIDDEN','Only the school administrator can refresh the Kakatiya roster.');
+      return refreshKakatiyaRoster_(body,user,requestId);
     default: throw apiError_('UNKNOWN_ACTION','Unsupported API action.');
   }
 }
@@ -139,7 +149,9 @@ function createPublicEnquiry_(body,requestId){
 function bootstrapRecords_(user) {
   deactivateEuroKidsShiftTwo_();
   const tables = {};
-  const names = Array.from(API_ENTITIES);
+  // Load the separate student roster only when its dedicated page is opened.
+  // This keeps the ordinary CRM login/bootstrap small and fast.
+  const names = Array.from(API_ENTITIES).filter(name=>name!=='StudentRoster');
   const cache=CacheService.getScriptCache();
   const properties=PropertiesService.getScriptProperties().getProperties();
   const revisions=Object.fromEntries(names.map(name=>[name,Number(properties[bootstrapRevisionKey_(name)]||0)]));
@@ -246,6 +258,7 @@ function assertUserRecordScope_(tableName,record,user){
   let groupId=record.groupId||'';
   const classId=record.classId||record.promotedClassId||record.fromClassId||record.toClassId||'';
   if(classId){const cls=readRecord_('SchoolStructure',classId);groupId=cls&&cls.record.parentId||groupId}
+  if(tableName==='StudentRoster'&&!groupId)throw apiError_('FORBIDDEN','This roster record is not mapped to an allowed school group.');
   if(!groupId&&record.studentId){const student=readRecord_('Students',record.studentId);if(student){const cls=readRecord_('SchoolStructure',student.record.classId);groupId=cls&&cls.record.parentId||student.record.groupId||''}}
   if(!groupId&&tableName==='WalkInChildren'){
     const grade=String(record.grade||'');const className=/^Grade (\d+)$/.test(grade)?`SSC ${grade.match(/\d+/)[0]}`:grade;
@@ -262,7 +275,7 @@ function bootstrapCacheKey_(tableName,revision){
 
 function clearBootstrapCache_(){
   const cache=CacheService.getScriptCache(),props=PropertiesService.getScriptProperties();
-  const names=Array.from(API_ENTITIES),keys=[];
+  const names=Array.from(API_ENTITIES).filter(name=>name!=='StudentRoster'),keys=[];
   names.forEach(name=>{
     const revision=Number(props.getProperty(bootstrapRevisionKey_(name))||0);
     keys.push(bootstrapCacheKey_(name,revision));
@@ -272,6 +285,7 @@ function clearBootstrapCache_(){
 }
 
 function invalidateBootstrapTable_(tableName){
+  if(tableName==='StudentRoster')return;
   const props=PropertiesService.getScriptProperties();
   const revision=Number(props.getProperty(bootstrapRevisionKey_(tableName))||0);
   props.setProperty(bootstrapRevisionKey_(tableName),String(revision+1));
@@ -319,6 +333,11 @@ function recordsFromTableValues_(tableName,values) {
 }
 
 function idempotentWrite_(body, user, requestId) {
+  if(cleanText_(body.entity)==='StudentRoster'){
+    if(body.action!=='records.update')throw apiError_('READ_ONLY_ENTITY','ERP roster records can only be refreshed from their approved source.');
+    const allowed=new Set(['expectedToLeave','destinationSchool','leavingReason','staffNotes']);
+    if(!body.patch||typeof body.patch!=='object'||Object.keys(body.patch).some(field=>!allowed.has(field)))throw apiError_('INVALID_PATCH','Only the student leaving plan can be edited.');
+  }
   const key = cleanText_(body.idempotencyKey);
   if (key.length < 8 || key.length > 128) throw apiError_('IDEMPOTENCY_KEY_REQUIRED','Provide an idempotency key between 8 and 128 characters.');
   const operation = body.action + ':' + cleanText_(body.entity);
@@ -510,7 +529,15 @@ function listRecords_(body,user) {
   const headers = TABLES[tableName];
   const rows = sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues();
   const filters = body.filters && typeof body.filters === 'object' ? body.filters : {};
-  let items = rows.map(row=>rowToRecord_(tableName,row)).filter(record=>recordSchoolId_(tableName,record)===String(user.schoolId)).filter(record=>{try{assertUserRecordScope_(tableName,record,user);return true}catch(_){return false}}).filter(record=>Object.entries(filters).every(([key,value])=>headers.includes(key)&&String(record[key])===String(value)));
+  let rosterAllowedGroups=null;
+  if(tableName==='StudentRoster'&&Array.isArray(user.groupScopeJSON)&&user.groupScopeJSON.length){
+    const allowed=new Set(user.groupScopeJSON),structure=findByField_('SchoolStructure','schoolId',user.schoolId);
+    rosterAllowedGroups=new Set(structure.filter(row=>row.entityType==='group'&&allowed.has(row.code)).map(row=>row.id));
+  }
+  let items = rows.map(row=>rowToRecord_(tableName,row)).filter(record=>recordSchoolId_(tableName,record)===String(user.schoolId)).filter(record=>{
+    if(tableName==='StudentRoster'&&rosterAllowedGroups)return rosterAllowedGroups.has(record.groupId);
+    try{assertUserRecordScope_(tableName,record,user);return true}catch(_){return false}
+  }).filter(record=>Object.entries(filters).every(([key,value])=>headers.includes(key)&&String(record[key])===String(value)));
   const count = items.length;
   items = items.slice(offset,offset+limit).map(record=>tableName==='WalkIns'?sanitizeScopedWalkIn_(record,user):record);
   return {items,count,limit,offset};
@@ -526,7 +553,7 @@ function getRecord_(body,user) {
 
 const REQUIRED_FIELDS = {
   AcademicYears:['schoolId','label'],
-  Families:['schoolId','mobile'], Students:['schoolId','name','grade','stage'], WalkIns:['schoolId','parentMobile','status'],
+  Families:['schoolId','mobile'], Students:['schoolId','name','grade','stage'], StudentRoster:['schoolId','sourceSystem','sourceKey','academicYear','studentName','className','groupId'], WalkIns:['schoolId','parentMobile','status'],
   // A final "All Done" admission update is recorded in FollowUps without a
   // future date. The CRM requires a next date for every open stage, but not
   // for terminal stages; validate that rule in the workflow, not as a table
@@ -637,6 +664,12 @@ function validateRecord_(tableName,record) {
   if (record.parentMobile !== undefined && cleanText_(record.parentMobile).length > 30) throw apiError_('VALIDATION_ERROR','Mobile number is too long.');
   if (record.gender && !['Male','Female'].includes(record.gender)) throw apiError_('VALIDATION_ERROR','Gender must be Male or Female.');
   if (tableName === 'Students' && record.stage && !['New Lead','Not Contacted','Contacted - Seems Positive','Contacted - Seems Negative','Contacted - Undecided','Contacted - Not Answering','Positive','Walk-in Positive','Walk-in Negative - Not Interested','Walk-in Negative - Fees Concern','Walk-in Negative - Long Distance Concern','Walk-in Negative - Other Reason','Walk-in Negative','Walk-in Pending','Walk-in Fees Concern','Walk-in Other Issue','Admission Form Taken','Admission Form Returned','ERP & Fees Assigned','Documents Pending','All Done','Lost'].includes(record.stage)) throw apiError_('VALIDATION_ERROR','Unknown student stage.');
+  if(tableName==='StudentRoster'){
+    if(!['SchoolKnot SSC','SchoolKnot CBSE','SchoolKnot EuroKids','KTS'].includes(String(record.sourceSystem||'')))throw apiError_('VALIDATION_ERROR','Unknown student roster source.');
+    if(record.expectedToLeave!==undefined&&typeof record.expectedToLeave!=='boolean')throw apiError_('VALIDATION_ERROR','Expected-to-leave must be true or false.');
+    if(record.sourceActive!==undefined&&typeof record.sourceActive!=='boolean')throw apiError_('VALIDATION_ERROR','Source active status must be true or false.');
+    if(String(record.sourceKey||'').length>180)throw apiError_('VALIDATION_ERROR','Roster source key is too long.');
+  }
   if (tableName === 'WalkIns' && record.status && !['unmatched','created','mapped'].includes(record.status)) throw apiError_('VALIDATION_ERROR','Unknown walk-in status.');
   if (tableName === 'WalkIns' && record.outcome && !['Positive','Negative','Negative - Not Interested','Negative - Fees Concern','Negative - Long Distance Concern','Negative - Other Reason','Pending','Fees Concern','Other Issue'].includes(record.outcome)) throw apiError_('VALIDATION_ERROR','Unknown walk-in outcome.');
   if (tableName === 'Retention' && record.status && !['Continuing','Could Leave','Left / TC Issued'].includes(record.status)) throw apiError_('VALIDATION_ERROR','Unknown retention status.');
@@ -674,6 +707,13 @@ function validateReferences_(tableName, record, lookup) {
   if (record.retentionId) reference('Retention','retentionId',record.retentionId);
   if (record.schoolId) reference('Schools','schoolId',record.schoolId);
   if (record.academicYearId) reference('AcademicYears','academicYearId',record.academicYearId);
+  if(tableName==='StudentRoster'){
+    const ref=(field,id,type)=>{if(!id)return null;const found=read('SchoolStructure',id);if(!found||found.record.entityType!==type||found.record.schoolId!==record.schoolId)throw apiError_('INVALID_REFERENCE',field+' must point to a valid school '+type+'.');return found.record;};
+    const classRow=ref('classId',record.classId,'class'),groupRow=ref('groupId',record.groupId,'group'),boardRow=ref('boardId',record.boardId,'board');
+    if(classRow&&groupRow&&classRow.parentId!==groupRow.id)throw apiError_('INVALID_REFERENCE','Roster class and group do not match.');
+    if(groupRow&&boardRow&&groupRow.parentId!==boardRow.id)throw apiError_('INVALID_REFERENCE','Roster group and board do not match.');
+    return;
+  }
   const structureRef = (field,value,expectedType) => {
     if (!value) return null;
     const target=read('SchoolStructure',value);
@@ -709,6 +749,10 @@ function assertUniqueRecord_(tableName, record, excludeId, lookup) {
   if (tableName === 'SchoolSettings') {
     const duplicate=find('SchoolSettings','settingKey',record.settingKey).some(row=>row.schoolId===record.schoolId&&row.id!==excludeId);
     if (duplicate) throw apiError_('DUPLICATE_SETTING','A setting with this name already exists for this school.');
+  }
+  if(tableName==='StudentRoster'){
+    const duplicates=find('StudentRoster','sourceKey',record.sourceKey).some(row=>row.schoolId===record.schoolId&&row.sourceSystem===record.sourceSystem&&row.id!==excludeId);
+    if(duplicates)throw apiError_('DUPLICATE_ROSTER_STUDENT','This student already exists in the selected source roster.');
   }
   if (tableName === 'Admissions') {
     const duplicates = find('Admissions','studentId',record.studentId).filter(row=>row.academicYearId===record.academicYearId&&row.id!==excludeId);

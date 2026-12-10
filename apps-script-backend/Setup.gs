@@ -16,13 +16,13 @@ function initializeBackendDatabase_() {
 
 function ensureCurrentSchema_() {
   const props=PropertiesService.getScriptProperties();
-  if(props.getProperty('SCHEMA_VERSION')==='4')return;
+  if(props.getProperty('SCHEMA_VERSION')==='5')return;
   const lock=LockService.getScriptLock();
   lock.waitLock(20000);
   try{
-    if(props.getProperty('SCHEMA_VERSION')==='4')return;
+    if(props.getProperty('SCHEMA_VERSION')==='5')return;
     ensureTables_(spreadsheet_());
-    props.setProperty('SCHEMA_VERSION','4');
+    props.setProperty('SCHEMA_VERSION','5');
   }finally{lock.releaseLock();}
 }
 
