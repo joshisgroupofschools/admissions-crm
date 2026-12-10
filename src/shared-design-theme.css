@@ -875,3 +875,27 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
   #root .enquiry-advanced-filters { grid-template-columns: minmax(0, 1fr) !important; }
   #root .enquiries-table tbody tr:not(.enquiry-no-results-row) { padding-inline: 6px !important; }
 }
+
+/* Admissions performance stays readable on phones without a sideways table. */
+@media (max-width: 760px) {
+  #root .crm-dash-performance .dashboard-table-wrap,
+  #root .crm-dash-performance .dashboard-modal-table-wrap { overflow: visible !important; border: 0 !important; background: transparent !important; }
+  #root .crm-dash-performance .dashboard-table { display: block !important; width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
+  #root .crm-dash-performance .dashboard-table thead { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; }
+  #root .crm-dash-performance .dashboard-table tbody { display: grid !important; gap: 8px !important; width: 100% !important; }
+  #root .crm-dash-performance .dashboard-table tbody tr { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; min-width: 0 !important; border: 1px solid var(--kts-border) !important; border-radius: 9px !important; background: var(--kts-surface) !important; }
+  #root .crm-dash-performance .dashboard-table tbody th,
+  #root .crm-dash-performance .dashboard-table tbody td { display: block !important; width: auto !important; max-width: none !important; min-width: 0 !important; padding: 8px 9px !important; border: 0 !important; border-bottom: 1px solid var(--kts-border) !important; text-align: left !important; font-size: 12px !important; overflow-wrap: anywhere !important; }
+  #root .crm-dash-performance .dashboard-table tbody th::before,
+  #root .crm-dash-performance .dashboard-table tbody td::before { display: block !important; margin-bottom: 3px !important; color: var(--kts-muted) !important; content: attr(data-label) !important; font-size: 10px !important; font-weight: 700 !important; line-height: 1.2 !important; }
+  #root .crm-dash-performance .dashboard-table tbody tr:not(.dashboard-total) th,
+  #root .crm-dash-performance .dashboard-table tbody tr.dashboard-total th { grid-column: 1 / -1 !important; }
+  #root .crm-dash-performance .dashboard-table tbody tr.dashboard-total th { color: #065f46 !important; }
+  #root .crm-dash-performance .dashboard-table tbody tr.dashboard-total td { font-size: 12px !important; }
+}
+
+.dashboard-mobile-sort { display: none; }
+@media (max-width: 760px) {
+  #root .crm-dash-performance .dashboard-mobile-sort { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--kts-muted); font-size: 11px; font-weight: 700; }
+  #root .crm-dash-performance .dashboard-mobile-sort select { flex: 1; min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid var(--kts-border); border-radius: 7px; background: var(--kts-surface); color: var(--kts-ink); font-size: 12px; }
+}

@@ -1,6 +1,7 @@
 function runBackendTests() {
   const ss = spreadsheet_();
   ensureTables_(ss);
+  deactivateEuroKidsShiftTwo_();
   const school = findByField_('Schools','code','JOSHI-VIDYANIKETAN')[0];
   const schoolYear = findByField_('AcademicYears','label','2027-28').find(row=>row.schoolId===school.id);
   const board = findByField_('SchoolStructure','code','board:ssc')[0];
@@ -25,8 +26,22 @@ function runBackendTests() {
     let badHeaderRejected=false;try{recordsFromTableValues_('Schools',[['id','wrong'],['sample-school','Sample School']]);}catch(error){badHeaderRejected=error.code==='HEADER_MISMATCH';}
     check('bootstrap refuses a sheet with mismatched headers',badHeaderRejected);
     const structureRows=findByField_('SchoolStructure','schoolId',school.id);
-    const structureCounts={boards:structureRows.filter(row=>row.entityType==='board').length,groups:structureRows.filter(row=>row.entityType==='group').length,classes:structureRows.filter(row=>row.entityType==='class').length};
-    check('school structure seeded from current CRM, including EuroKids shifts',structureCounts.boards===4&&structureCounts.groups===6&&structureCounts.classes===32,JSON.stringify(structureCounts));
+    const boardRows=structureRows.filter(row=>row.entityType==='board'),groupRows=structureRows.filter(row=>row.entityType==='group'),classRows=structureRows.filter(row=>row.entityType==='class');
+    const businessBoards=new Set(boardRows.filter(row=>row.code!=='board:not-yet-decided').map(row=>row.name.toLowerCase()));
+    const kakatiya=groupRows.find(row=>row.code==='group:kakatiya-school'),gayatri=groupRows.find(row=>row.code==='group:sri-gayatri-school'),eurokids=groupRows.find(row=>row.code==='group:eurokids');
+    const classesFor=group=>classRows.filter(row=>row.parentId===group?.id),activeClasses=classRows.filter(row=>row.isActive!==false);
+    const structureCounts={boards:businessBoards.size,groups:groupRows.length,classes:activeClasses.length};
+    check('school has the four configured admission boards',JSON.stringify([...businessBoards].sort())===JSON.stringify(['cbse','eurokids','other schools','ssc']),JSON.stringify([...businessBoards]));
+    check('Kakatiya and Sri Gayatri are separate groups under Other Schools',!!kakatiya&&!!gayatri&&kakatiya.parentId===gayatri.parentId&&boardRows.some(row=>row.id===kakatiya.parentId&&row.name==='Other Schools'));
+    check('Kakatiya has Nursery through Grade 10 and Sri Gayatri Nursery through Grade 7',classesFor(kakatiya).length===13&&classesFor(gayatri).length===10,JSON.stringify({kakatiya:classesFor(kakatiya).length,gayatri:classesFor(gayatri).length}));
+    const eurokidsShiftTwo=classesFor(eurokids).filter(row=>['PG-2','Nursery-2','E.Jr-2','E.Sr-2'].includes(row.name));
+    check('removed EuroKids second-shift classes are inactive',eurokidsShiftTwo.length===4&&eurokidsShiftTwo.every(row=>row.isActive===false));
+    check('active school structure matches the current 2027-28 CRM',structureCounts.boards===4&&structureCounts.groups===8&&structureCounts.classes===51,JSON.stringify(structureCounts));
+    const mainPublic=publicSchoolConfiguration_({schoolCode:'JOSHI-VIDYANIKETAN'});
+    const euroPublic=publicSchoolConfiguration_({schoolCode:'JOSHI-VIDYANIKETAN',groupCodes:['group:eurokids']});
+    const kakatiyaPublic=publicSchoolConfiguration_({schoolCode:'KAKATIYA-SCHOOL'});
+    const gayatriPublic=publicSchoolConfiguration_({schoolCode:'SRI-GAYATRI-SCHOOL'});
+    check('parent form configuration covers the main portal and scoped school links',mainPublic.groups.length===8&&mainPublic.classes.length===51&&euroPublic.groups.length===1&&euroPublic.classes.length===4&&kakatiyaPublic.groups.length===1&&kakatiyaPublic.classes.length===13&&gayatriPublic.groups.length===1&&gayatriPublic.classes.length===10);
     const editableCapacityFields=['priorStrength','priorLeft','joined','currentStrength','promotedOut','promotedIn','opening','expectedLeave','capacity','rooms'];
     check('capacity plan includes all editable CRM source fields',editableCapacityFields.every(field=>TABLES.CapacityPlan.includes(field))&&TABLES.CapacityPlan.filter(field=>editableCapacityFields.includes(field)).length===10,editableCapacityFields.join(', '));
     check('academic-year labels must be consecutive',isValidAcademicYearLabel_('2028-29')&&!isValidAcademicYearLabel_('2028-30'));

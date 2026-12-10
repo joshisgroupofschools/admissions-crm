@@ -5,7 +5,7 @@ import {classLabel} from './helpers.js'
 import {backendApi,newIdempotencyKey} from './services/backendApi.js'
 
 const defaultBoard=code=>code==='KAKATIYA-SCHOOL'||code==='SRI-GAYATRI-SCHOOL'?'Other Schools':code==='JOSHI-VIDYANIKETAN'?'SSC':'EuroKids'
-const portalName=code=>({'KAKATIYA-SCHOOL':'Kakatiya School','SRI-GAYATRI-SCHOOL':'Sri Gayatri School','JOSHI-VIDYANIKETAN':"Joshi's Vidyaniketan"})[code]||"Joshi's Vidyaniketan"
+const portalName=code=>({'KAKATIYA-SCHOOL':'Kakatiya School','SRI-GAYATRI-SCHOOL':'Sri Gayatri School','JOSHI-VIDYANIKETAN':"Joshi's Group of Schools"})[code]||"Joshi's Group of Schools"
 const uiGrade=name=>{const match=String(name||'').match(/^(?:SSC|CBSE) (\d+)$/);return match?`Grade ${match[1]}`:name}
 const classNamesFor=(rows,grade)=>rows.filter(row=>uiGrade(row.name)===grade)
 
@@ -14,6 +14,7 @@ export function PublicEnquiry({schoolCode,groupCodes=[]}){
  const [form,setForm]=useState({parent:'',mobile:'',children:[{name:'',grade:'',board:defaultBoard(schoolCode),aadhaarAvailable:null}],heard:[],followUp:'',website:''}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false)
  const idempotencyKey=useRef(newIdempotencyKey())
  const isJoshi=schoolCode==='JOSHI-VIDYANIKETAN'
+ const schoolDisplayName=isJoshi?portalName(schoolCode):configuration?.school.name||portalName(schoolCode)
  useEffect(()=>{let active=true;backendApi.publicConfiguration(schoolCode,groupCodes).then(value=>{if(active){setConfiguration(value);setConfigError('')}}).catch(reason=>{if(active)setConfigError(reason.message||'The enquiry form could not load. Contact the school directly.')});return()=>{active=false}},[schoolCode,groupCodes.join('|')])
  const classRows=configuration?.classes||[]
  const classes=useMemo(()=>[...new Set(classRows.map(row=>uiGrade(row.name)))],[classRows])
@@ -27,8 +28,8 @@ export function PublicEnquiry({schoolCode,groupCodes=[]}){
  const addChild=()=>{idempotencyKey.current=newIdempotencyKey();setForm(current=>current.children.length<5?{...current,children:[...current.children,{name:'',grade:'',board:defaultBoard(schoolCode),aadhaarAvailable:null}]}:current)}
  const toggleHeard=(item,checked)=>set('heard',checked?[...new Set([...form.heard,item])]:form.heard.filter(value=>value!==item))
  async function submit(event){event.preventDefault();if(busy||!configuration)return;setBusy(true);setError('');try{await backendApi.publicEnquiry(schoolCode,{...form,groupCodes,idempotencyKey:idempotencyKey.current});setSent(true)}catch(reason){setError(reason.message||'Could not send your enquiry. Please contact the school directly.')}finally{setBusy(false)}}
- if(sent)return <main className="public-enquiry-page"><section className="public-enquiry-card public-enquiry-success"><div className="backend-gate-mark"><GraduationCap size={25}/></div><span className="eyebrow">ENQUIRY RECEIVED</span><h1>Thank you, {form.parent}.</h1><p>{configuration?.school.name||portalName(schoolCode)} has received your enquiry. The admissions office will contact you on the date you selected.</p></section></main>
- return <main className="public-enquiry-page"><header className="public-enquiry-brand"><span className="journal-brand-mark"><GraduationCap size={23}/></span><span><strong>{configuration?.school.name||portalName(schoolCode)}</strong><small>ADMISSIONS ENQUIRY</small></span></header><form className="public-enquiry-card" onSubmit={submit}><div className="eyebrow">PARENT ENQUIRY FORM</div><h1>Tell us about your child</h1><p className="public-enquiry-intro">Share a few details and our admissions office will get in touch.</p>
+ if(sent)return <main className="public-enquiry-page"><section className="public-enquiry-card public-enquiry-success"><div className="backend-gate-mark"><GraduationCap size={25}/></div><span className="eyebrow">ENQUIRY RECEIVED</span><h1>Thank you, {form.parent}.</h1><p>{schoolDisplayName} has received your enquiry. The admissions office will contact you on the date you selected.</p></section></main>
+ return <main className="public-enquiry-page"><header className="public-enquiry-brand"><span className="journal-brand-mark"><GraduationCap size={23}/></span><span><strong>{schoolDisplayName}</strong><small>ADMISSIONS ENQUIRY</small></span></header><form className="public-enquiry-card" onSubmit={submit}><div className="eyebrow">PARENT ENQUIRY FORM</div><h1>Tell us about your child</h1><p className="public-enquiry-intro">Share a few details and our admissions office will get in touch.</p>
   {configError&&<p className="enquiry-error-summary" role="alert">{configError}</p>}
   {!configuration&&!configError&&<p role="status">Loading the school enquiry form…</p>}
   {configuration&&<>
