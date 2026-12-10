@@ -12,6 +12,7 @@ import {AppOverlays} from './AppOverlays'
 import {createId} from './services/idService'
 import {toISODate,displayDob} from './date.js'
 import {createWhatsAppDraft} from './whatsappTemplates.js'
+import {canMoveAdmissionStage} from './admissionWorkflow.js'
 import {capacityLocation,normalizeCapacityRow,syncCapacityAdmissions} from './capacityData'
 import {Dashboard} from './Dashboard'
 import {EnquiryWizard} from './GuidedForms'
@@ -185,7 +186,7 @@ export default function App(){
   if(!remarks)return setNotice('A remark is required for this stage.')
   if(!lost&&!complete&&(!change.followUp||change.followUp<=today()))return setNotice('Choose a future follow-up date.')
   if(isAdmissionStage(to)){
-   const allowed=to==='Admission Form Taken'?s.stage==='Walk-in Positive':to==='All Done'&&s.stage==='ERP & Fees Assigned'&&checklistComplete||ADMISSION_STAGES[ADMISSION_STAGES.indexOf(to)-1]===s.stage
+   const allowed=canMoveAdmissionStage(s.stage,to,checklistComplete)
    if(!allowed)return setNotice('Move through admission stages in order, starting with Form Taken after a positive visit.')
    if(!capacityLocation(s.board,s.grade,data,s.groups?.[0]))return setNotice('Choose a valid board, school group and class before recording admission.')
   }

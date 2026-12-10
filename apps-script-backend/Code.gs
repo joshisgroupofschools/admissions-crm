@@ -479,6 +479,7 @@ function prepareBatch_(tableName, records, lookup) {
       const same=Object.keys(record).filter(field=>field!=='id').every(field=>JSON.stringify(existing.record[field])===JSON.stringify(record[field]));
       if(!same)throw apiError_('DUPLICATE_ID','A different record with this ID already exists.');
     }else assertUniqueRecord_(tableName,record,'',lookup);
+    if(tableName==='Students'&&!existing&&record.stage==='All Done')assertCompleteStudentDocuments_(record);
     const uniqueKey=uniqueBatchKey_(tableName,record);
     if(uniqueKey&&uniqueKeys.has(uniqueKey))throw apiError_('DUPLICATE_RECORD','The batch contains duplicate records.');
     if(uniqueKey)uniqueKeys.add(uniqueKey);
@@ -566,6 +567,7 @@ function createRecord_(tableName, input, user, requestId, idempotencyKey) {
   record.updatedBy = user.id;
   record.version = 1;
   validateReferences_(tableName,record);
+  if(tableName==='Students'&&record.stage==='All Done')assertCompleteStudentDocuments_(record);
   assertUserRecordScope_(tableName,record,user);
   assertUniqueRecord_(tableName,record,'');
   const sheet = tableSheet_(tableName);
@@ -586,6 +588,7 @@ function updateRecord_(tableName, id, patch, expectedVersion, user, requestId, i
   if(tableName==='WalkIns'&&Array.isArray(user.groupScopeJSON)&&user.groupScopeJSON.length&&cleanPatch.crmDataJSON)next.crmDataJSON=mergeScopedWalkInData_(found.record,cleanPatch.crmDataJSON,user);
   validateRecord_(tableName,next);
   validateReferences_(tableName,next);
+  if(tableName==='Students'&&next.stage==='All Done'&&(found.record.stage!=='All Done'||studentDocumentsComplete_(found.record)))assertCompleteStudentDocuments_(next);
   assertUserRecordScope_(tableName,found.record,user);
   assertUserRecordScope_(tableName,next,user);
   assertUniqueRecord_(tableName,next,id);
@@ -641,6 +644,25 @@ function validateRecord_(tableName,record) {
   ['priorStrength','priorLeft','joined','currentStrength','promotedOut','promotedIn','opening','expectedLeave','capacity','rooms','version','position'].forEach(field=>{
     if (record[field] !== undefined && (!Number.isFinite(Number(record[field])) || Number(record[field]) < 0)) throw apiError_('VALIDATION_ERROR',field+' must be a non-negative number.');
   });
+}
+
+function assertCompleteStudentDocuments_(record) {
+  if(!studentDocumentsComplete_(record)){
+    throw apiError_('DOCUMENTS_INCOMPLETE','All required admission documents must be recorded before marking a student All Done.');
+  }
+}
+
+function studentDocumentsComplete_(record) {
+  let crmData=record.crmDataJSON;
+  if(typeof crmData==='string'){
+    try{crmData=JSON.parse(crmData)}catch(_){crmData=null}
+  }
+  const checklist=crmData&&crmData.documentChecklist||{};
+  const received=Array.isArray(checklist.received)?checklist.received:[];
+  const notApplicable=Array.isArray(checklist.notApplicable)?checklist.notApplicable:[];
+  const required=['studentBirthCertificate','childAadhaar','parentAadhaar','recordSheetTc','bonafide','pen'];
+  const optional=['ageUndertaking','casteCertificate'];
+  return !required.some(id=>!received.includes(id))&&!optional.some(id=>!received.includes(id)&&!notApplicable.includes(id));
 }
 
 function validateReferences_(tableName, record, lookup) {

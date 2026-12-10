@@ -119,6 +119,14 @@ function runBackendTests() {
     check('multiple children can belong to one family',findByField_('Students','familyId',familyId).length===2);
     const stageUpdate=updateRecord_('Students',student.item.id,{stage:'Positive',followUpDate:'2026-11-20',remarks:'Synthetic positive stage'},1,staff,newId_(),'synthetic-stage-update');
     check('student stage can be updated',stageUpdate.item.stage==='Positive'&&stageUpdate.item.version===2);
+    let incompleteDocumentsRejected=false;
+    try{updateRecord_('Students',student.item.id,{stage:'All Done',crmDataJSON:{documentChecklist:{received:[],notApplicable:[]}}},2,staff,newId_(),'synthetic-incomplete-documents')}catch(error){incompleteDocumentsRejected=error.code==='DOCUMENTS_INCOMPLETE'}
+    check('backend rejects All Done when required documents are missing',incompleteDocumentsRejected&&readRecord_('Students',student.item.id).record.version===2);
+    const requiredDocumentIds=['studentBirthCertificate','childAadhaar','parentAadhaar','recordSheetTc','bonafide','pen'];
+    const completeChecklist={received:requiredDocumentIds,notApplicable:['ageUndertaking','casteCertificate']};
+    assertCompleteStudentDocuments_({crmDataJSON:{documentChecklist:completeChecklist}});
+    const completedStage=updateRecord_('Students',student.item.id,{stage:'All Done',crmDataJSON:{documentChecklist:completeChecklist}},2,staff,newId_(),'synthetic-complete-documents');
+    check('backend accepts All Done when required documents are received and optional documents are marked not applicable',completedStage.item.stage==='All Done'&&completedStage.item.version===3);
 
     const walk=createRecord_('WalkIns',{schoolId:school.id,familyId,parentMobile:'0000000000',secondaryMobile:'0000000001',submittedAt:nowIso_(),outcome:'Pending',status:'unmatched',crmDataJSON:{children:[{name:'Synthetic Test Student'},{name:'Synthetic Sibling'}]}},staff,newId_(),'');
     cleanup.walkInIds.push(walk.item.id);
