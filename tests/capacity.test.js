@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {CAPACITY_GROUPS,makeCapacityData,boardCapacity,groupCapacity,groupScopeTotals,capacityLocation,capacityRows,syncCapacityAdmissions} from '../src/capacityData.js'
+import {CAPACITY_GROUPS,makeCapacityData,boardCapacity,groupCapacity,groupScopeTotals,capacityLocation,capacityRows,syncCapacityAdmissions,otherSchoolPerformanceStreams} from '../src/capacityData.js'
 import {makeInitialData,groupFor,walkInStageFor,walkInLossReason,WALKIN_LOST_STAGES} from '../src/data.js'
 import {promotionFor} from '../src/calculations/capacity.js'
 import {aggregateWalkInOutcome,mockAdapter,normalizeSavedData} from '../src/adapters/mockAdapter.js'
@@ -28,6 +28,14 @@ test('custom school class strengths survive normalization and remain grouped und
   assert.equal(normalized.capacityPlan['kakatiya-school']['SSC 1'].opening,20)
   assert.deepEqual(normalized.students[0].groups,['Kakatiya School'])
   assert.equal(groupCapacity(normalized,'kakatiya-school').currentStrength,40)
+})
+
+test('class performance keeps Other Schools streams separate under their matching grade',()=>{
+  const data=makeInitialData(),board={id:'other-board',schoolId:'school-joshi',entityType:'board',name:'Other Schools'},kakatiya={id:'kakatiya',schoolId:'school-joshi',entityType:'group',name:'Kakatiya School',code:'group:kakatiya-school',parentId:board.id},gayatri={id:'gayatri',schoolId:'school-joshi',entityType:'group',name:'Sri Gayatri School',code:'group:sri-gayatri-school',parentId:board.id}
+  data.schoolStructure=[board,kakatiya,gayatri,{id:'kakatiya-g1',schoolId:'school-joshi',entityType:'class',name:'SSC 1',parentId:kakatiya.id,sortOrder:1},{id:'gayatri-nursery',schoolId:'school-joshi',entityType:'class',name:'Nursery',parentId:gayatri.id,sortOrder:1}]
+  const streams=otherSchoolPerformanceStreams(data)
+  assert.deepEqual(streams.map(({label,groupName})=>[label,groupName]),[['Grade 1','KAKATIYA SCHOOL'],['Nursery','SRI GAYATRI SCHOOL']])
+  assert.deepEqual(streams[0].stream,['kakatiya-school','SSC 1','Other Schools',['Grade 1']])
 })
 
 test('school actual strength comes from the existing capacity plan, not the empty retention roster',()=>{
