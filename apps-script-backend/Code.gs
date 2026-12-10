@@ -524,7 +524,8 @@ function listRecords_(body,user) {
   const tableName = validateApiEntity_(body.entity);
   const sheet = tableSheet_(tableName);
   if (sheet.getLastRow() < 2) return {items:[],count:0};
-  const limit = Math.min(500,Math.max(1,Number(body.limit)||100));
+  const pageCap=tableName==='StudentRoster'?2000:500;
+  const limit = Math.min(pageCap,Math.max(1,Number(body.limit)||100));
   const offset = Math.max(0,Number(body.offset)||0);
   const headers = TABLES[tableName];
   const rows = sheet.getRange(2,1,sheet.getLastRow()-1,headers.length).getValues();

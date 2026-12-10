@@ -13,8 +13,8 @@ export function RosterPage({token,data}){
  const loadRoster=useCallback(async()=>{
   setLoading(true);setLoadingError('')
   try{
-   const first=await backendApi.list(token,'StudentRoster',{limit:500,offset:0}),all=[...(first.items||[])]
-   for(let offset=500;offset<Number(first.count||0);offset+=500){const page=await backendApi.list(token,'StudentRoster',{limit:500,offset});all.push(...(page.items||[]))}
+   const pageSize=2000,first=await backendApi.list(token,'StudentRoster',{limit:pageSize,offset:0}),all=[...(first.items||[])]
+   for(let offset=pageSize;offset<Number(first.count||0);offset+=pageSize){const page=await backendApi.list(token,'StudentRoster',{limit:pageSize,offset});all.push(...(page.items||[]))}
    setRows(all)
   }catch(error){setLoadingError(error.message||'Could not load the student roster.')}
   finally{setLoading(false)}
