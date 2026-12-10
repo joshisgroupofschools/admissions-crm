@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react'
+import {useEffect,useMemo,useState} from 'react'
 import {ArrowDownRight,CalendarDays,CalendarRange,CheckCircle2,ChevronRight,ClipboardCheck,Clock3,GraduationCap,Target,Users} from 'lucide-react'
 import {FORMALITY_STAGES,HEARD_SOURCES,SOURCES,formalitiesStage,normalizeBoard,normalizeGroupName,isAdmissionStage,studentMatchesBoard,localDateISO} from './data'
 import {capacityGroupsFor,capacityRows,groupCapacity,otherSchoolPerformanceStreams} from './capacityData'
@@ -15,7 +15,7 @@ function SortHead({children,sortKey,sort,setSort,className=''}){return <th class
 function MobileSort({sort,setSort,options,label}){return <label className="dashboard-mobile-sort">Sort {label} <select value={`${sort.key}:${sort.dir}`} onChange={e=>{const [key,dir]=e.target.value.split(':');setSort({key,dir})}}><option value="order:asc">Original order</option>{options.map(([key,name])=><optgroup key={key} label={name}><option value={`${key}:asc`}>{name} · {key==='name'||key==='label'?'A–Z':'low to high'}</option><option value={`${key}:desc`}>{name} · {key==='name'||key==='label'?'Z–A':'high to low'}</option></optgroup>)}</select></label>}
 function Progress({value}){return <span className="dashboard-progress"><i style={{width:`${Math.min(100,Math.max(0,value))}%`}}/></span>}
 function MetricButton({label,value,sub,onClick,tone='',icon:Icon}){return <button type="button" className={`crm-dash-metric ${tone}`} onClick={onClick}><span className="dashboard-metric-label">{Icon&&<Icon size={15} aria-hidden="true"/>}{label}</span><strong>{money(value)}</strong>{sub&&<small>{sub}</small>}</button>}
-function ModalShell({title,subtitle,onClose,children}){return <div className="dashboard-modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="dashboard-modal" role="dialog" aria-modal="true" aria-label={title}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button type="button" onClick={onClose} aria-label="Close">×</button></header>{children}</section></div>}
+function ModalShell({title,subtitle,onClose,children}){useEffect(()=>{const onKeyDown=event=>{if(event.key==='Escape')onClose()};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[onClose]);return <div className="dashboard-modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="dashboard-modal" role="dialog" aria-modal="true" aria-label={title}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button type="button" onClick={onClose} aria-label="Close">×</button></header>{children}</section></div>}
 
 function GroupPerformance({data,students,openEnquiries}){
  const [active,setActive]=useState(''),[sort,setSort]=useState({key:'order',dir:'asc'})

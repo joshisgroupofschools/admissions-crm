@@ -1,5 +1,5 @@
 import {Check, X} from 'lucide-react'
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {ADMISSION_DOCUMENTS,ADMISSION_STAGES,BOARDS,CLASSES,LOSS_REASONS,SOURCES,WALK_IN_OUTCOMES,WALKIN_LOST_STAGES,emptyDocumentChecklist,hasCompleteDocuments,groupFor,isAdmissionStage,normalizeBoard} from './data'
 import {fmtDate,classLabel} from './helpers'
 import {ageOn,displayDob,maskDobInput,toISODate} from './date.js'
@@ -77,4 +77,4 @@ function WhatsAppMessage({draft,setDraft,onSent,onWhatsAppOpened,onCancel}){
 }
 function WalkOutcomeSelect({value,onChange}){return <select value={value==='Pending'?'':value} onChange={e=>onChange(e.target.value||'Pending')}><option value=''>Pending (not filled yet)</option>{WALK_IN_OUTCOMES.filter(x=>x!=='Pending').map(x=><option key={x}>{x}</option>)}</select>}
 function Section({n,title,note}){return <div className="form-section-title"><span>{n}</span><div><strong>{title}</strong>{note&&<small>{note}</small>}</div></div>}
-function Modal({title,subtitle,close,children,wide,fullScreen}){return <div className={`modal-backdrop ${fullScreen?'full-screen-backdrop':''}`} onMouseDown={e=>e.target===e.currentTarget&&close()}><section className={`modal ${wide?'wide':''} ${fullScreen?'full-screen':''}`} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><div><h2>{title}</h2><p>{subtitle}</p></div><button type="button" className="close-button" aria-label="Close dialog" onClick={close}><X size={18}/></button></div>{children}</section></div>}
+function Modal({title,subtitle,close,children,wide,fullScreen}){useEffect(()=>{const onKeyDown=event=>{if(event.key==='Escape')close()};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[close]);return <div className={`modal-backdrop ${fullScreen?'full-screen-backdrop':''}`} onMouseDown={e=>e.target===e.currentTarget&&close()}><section className={`modal ${wide?'wide':''} ${fullScreen?'full-screen':''}`} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><div><h2>{title}</h2><p>{subtitle}</p></div><button type="button" className="close-button" aria-label="Close dialog" onClick={close}><X size={18}/></button></div>{children}</section></div>}
