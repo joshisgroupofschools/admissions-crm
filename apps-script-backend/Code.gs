@@ -73,7 +73,7 @@ function publicPortal_(schoolCode){
   const cache=CacheService.getScriptCache(),key='public_portal_'+sha256Hex_(cleanText_(schoolCode)),cached=cache.get(key);
   if(cached)return JSON.parse(cached);
   const portal=resolvePublicSchool_(schoolCode);
-  if(portal)cache.put(key,JSON.stringify(portal),60);
+  if(portal)cache.put(key,JSON.stringify(portal),600);
   return portal;
 }
 
@@ -81,7 +81,7 @@ function publicSchoolStructure_(schoolId){
   const cache=CacheService.getScriptCache(),key='public_structure_'+sha256Hex_(schoolId),cached=cache.get(key);
   if(cached)return JSON.parse(cached);
   const rows=findByField_('SchoolStructure','schoolId',schoolId);
-  cache.put(key,JSON.stringify(rows),60);
+  cache.put(key,JSON.stringify(rows),600);
   return rows;
 }
 
@@ -96,7 +96,7 @@ function publicSchoolConfiguration_(body){
   const groupIds=new Set(groups.map(row=>row.id)),boardById=new Map(all.filter(row=>row.entityType==='board').map(row=>[row.id,row.name]));
   const classes=all.filter(row=>row.entityType==='class'&&row.isActive!==false&&groupIds.has(row.parentId)).map(row=>({name:row.name,board:boardById.get(allGroups.find(group=>group.id===row.parentId)?.parentId)||'',groupCode:allGroups.find(group=>group.id===row.parentId)?.code||''}));
   const result={school:{name:displaySchool.name,code:displaySchool.code},groups:groups.map(row=>({code:row.code,name:row.name})),classes,heardSources:heardSourcesForSchool_(school.id,displaySchool.id)};
-  cache.put(cacheKey,JSON.stringify(result),60);
+  cache.put(cacheKey,JSON.stringify(result),600);
   return result;
 }
 
