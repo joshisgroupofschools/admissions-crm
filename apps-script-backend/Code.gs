@@ -103,7 +103,7 @@ function createPublicEnquiry_(body,requestId){
   if(cleanText_(body.website))throw apiError_('INVALID_REQUEST','The submission could not be accepted.');
   const mobile=String(body.mobile||'').replace(/\D/g,'');
   if(!/^\d{10}$/.test(mobile))throw apiError_('VALIDATION_ERROR','Enter a valid 10-digit mobile number.');
-  const parent=cleanText_(body.parent),children=Array.isArray(body.children)?body.children:[],followUp=cleanText_(body.followUp),today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
+  const parent=cleanText_(body.parent),children=Array.isArray(body.children)?body.children:[],today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd'),followUp=cleanText_(body.followUp)||Utilities.formatDate(new Date(Date.now()+24*60*60*1000),Session.getScriptTimeZone(),'yyyy-MM-dd');
   if(!parent||!children.length||children.length>5)throw apiError_('VALIDATION_ERROR','Enter a parent name and details for 1 to 5 children.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(followUp)||followUp<today)throw apiError_('VALIDATION_ERROR','Choose a valid preferred follow-up date.');
   const scope=findByField_('SchoolStructure','schoolId',school.id),boards=scope.filter(row=>row.entityType==='board'),allGroups=scope.filter(row=>row.entityType==='group'),requested=Array.isArray(body.groupCodes)?body.groupCodes.map(cleanText_).filter(Boolean):[],allowed=requested.length?requested:(defaultGroup?[defaultGroup]:[]),groups=allowed.length?allGroups.filter(row=>allowed.includes(row.code)):allGroups;
@@ -117,7 +117,8 @@ function createPublicEnquiry_(body,requestId){
     if(boardName==='Other Schools'&&groups.filter(item=>item.code!==defaultGroup||!defaultGroup).length>1&&!selectedGroup)throw apiError_('VALIDATION_ERROR','Choose Kakatiya School or Sri Gayatri School.');
     if(!grade||!matches.length||!board||(boardName.toLowerCase()!=='not yet decided'&&(!cls||!group))||cls?.isActive===false)throw apiError_('VALIDATION_ERROR','Choose a class and board available at this school.');
     const name=cleanText_(child.name);if(!name)throw apiError_('VALIDATION_ERROR','Enter each child’s name.');
-    return{name,grade,board,group:boardName.toLowerCase()==='not yet decided'?null:group,cls:boardName.toLowerCase()==='not yet decided'?null:cls,aadhaarAvailable:child.aadhaarAvailable===true};
+    const aadhaarAvailable=typeof child.aadhaarAvailable==='boolean'?child.aadhaarAvailable:null;
+    return{name,grade,board,group:boardName.toLowerCase()==='not yet decided'?null:group,cls:boardName.toLowerCase()==='not yet decided'?null:cls,aadhaarAvailable};
   });
   const key=cleanText_(body.idempotencyKey),cache=CacheService.getScriptCache();
   if(key.length<12||key.length>128)throw apiError_('IDEMPOTENCY_KEY_REQUIRED','Refresh the enquiry form and submit again.');
