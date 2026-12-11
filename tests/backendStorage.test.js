@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeInitialData} from '../src/data.js'
 import {CAPACITY_GROUPS} from '../src/capacityData.js'
-import {buildMigrationPlan,businessCounts,isRemoteDeleteConflict,stableIdempotencyKey} from '../src/services/backendStorage.js'
+import {buildMigrationPlan,businessCounts,diffRemoteRecord,isRemoteDeleteConflict,stableIdempotencyKey} from '../src/services/backendStorage.js'
 
 function configuration(){
  const school={id:'school-test-id',code:'JOSHI-VIDYANIKETAN',name:"Joshi's Vidyaniketan"}
@@ -61,6 +61,18 @@ test('backend sync creates UI defaults absent at login and still detects remote 
  assert.equal(isRemoteDeleteConflict('SchoolSettings|SETTING-heardSources',true,initialRemoteIds),false)
  assert.equal(isRemoteDeleteConflict('Families|family-present-at-login',true,initialRemoteIds),true)
  assert.equal(isRemoteDeleteConflict('Families|family-created-locally',false,initialRemoteIds),false)
+})
+
+test('backend updates send only changed fields and never resend server-managed fields',()=>{
+ const remote={id:'student-1',name:'Before',createdAt:'server-created',createdBy:'staff-1',updatedAt:'server-updated',updatedBy:'staff-1',version:4,stage:'New Lead',crmDataJSON:{name:'Before'}}
+ const desired={...remote,name:'After',createdAt:'',createdBy:'',updatedAt:'',updatedBy:'',version:1,stage:'Contacted - Seems Positive',crmDataJSON:{name:'After'}}
+ const diff=diffRemoteRecord(remote,desired)
+ assert.equal(diff.same,false)
+ assert.deepEqual(diff.patch,{name:'After',stage:'Contacted - Seems Positive',crmDataJSON:{name:'After'}})
+ assert.equal(diff.patch.version,undefined)
+ assert.equal(diff.patch.createdAt,undefined)
+ assert.equal(diff.patch.updatedAt,undefined)
+ assert.equal(diffRemoteRecord(remote,{...remote,version:1,updatedAt:''}).same,true)
 })
 
 test('a retried write reuses its idempotency key while a changed write gets a new key',()=>{

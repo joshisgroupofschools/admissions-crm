@@ -8,6 +8,13 @@ const cleanYear=value=>String(value||'').replace(/[\u2013\u2014\u2212]/g,'-').re
 const norm=value=>String(value||'').trim().toLowerCase().replace(/[\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ')
 const copy=value=>structuredClone(value)
 const stripInternal=record=>{const result={...record};delete result._backendVersion;return result}
+const SERVER_MANAGED_FIELDS=new Set(['id','createdAt','createdBy','updatedAt','updatedBy','version','lastLoginAt','passwordHash','passwordSalt','passwordIterations','role'])
+
+export function diffRemoteRecord(remote,desired){
+  const mutable=Object.entries(desired||{}).filter(([field])=>!SERVER_MANAGED_FIELDS.has(field))
+  const changed=mutable.filter(([field,value])=>JSON.stringify(remote?.[field])!==JSON.stringify(value))
+  return{same:changed.length===0,patch:Object.fromEntries(changed)}
+}
 export async function loadBackendState(token,initialBootstrap=null){
   const response=initialBootstrap||await backendApi.bootstrap(token)
   const result=response.tables||{}
@@ -225,11 +232,11 @@ async function syncSnapshot(nextData){
           if(isRemoteDeleteConflict(`${table}|${record.id}`,Boolean(old),initialRemoteIds))throw new Error(`The shared ${table} record ${record.id} was removed on another device. Refresh before saving.`)
           pendingCreates.push(record);continue
         }
-        const same=table==='SchoolSettings'?JSON.stringify(remote.valueJSON)===JSON.stringify(record.valueJSON):JSON.stringify(remote.crmDataJSON)===JSON.stringify(record.crmDataJSON)
-        if(same)continue
+        const diff=diffRemoteRecord(remote,record)
+        if(diff.same)continue
         if(!old)throw new Error(`The shared ${table} record ${record.id} changed on another device. Refresh before saving.`)
         const version=versions.get(`${table}|${record.id}`)??Number(remote.version||0)
-        const patch=Object.fromEntries(Object.entries(record).filter(([key])=>key!=='id'))
+        const patch=diff.patch
         const keySignature=`update|${table}|${record.id}|${version}|${JSON.stringify(patch)}`
         updates.push((async()=>{
           const saved=await backendApi.update(token,table,record.id,patch,version,idempotencyKeyFor(keySignature))
