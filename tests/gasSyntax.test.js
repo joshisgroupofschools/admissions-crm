@@ -12,3 +12,12 @@ test('all Apps Script backend files parse as V8 JavaScript',()=>{
   assert.ok(scripts.length>0)
   scripts.forEach(name=>assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(path.join(backendDir,name),'utf8'),{filename:name}),name))
 })
+
+test('public enquiry saves the selected child grade explicitly',()=>{
+  const code=fs.readFileSync(path.join(backendDir,'Code.gs'),'utf8')
+  const start=code.indexOf('function createPublicEnquiry_(')
+  const end=code.indexOf('\nfunction bootstrapRecords_(',start)
+  const handler=code.slice(start,end)
+  assert.match(handler,/grade:child\.grade/)
+  assert.doesNotMatch(handler,/crmDataJSON:\{id,familyId,name:child\.name,grade,/)
+})

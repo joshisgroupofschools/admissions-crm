@@ -109,7 +109,15 @@ function findByField_(tableName, field, value) {
   const index = headers.indexOf(field);
   if (index < 0) throw apiError_('INVALID_FIELD', 'Unknown lookup field.');
   const sheet = tableSheet_(tableName);
-  if (sheet.getLastRow() < 2) return [];
+  const lastRow=sheet.getLastRow();
+  if (lastRow < 2) return [];
+  // Public enquiries look up an existing family by phone and that family's
+  // children by family ID. Search only the indexed column first so these
+  // common lookups do not deserialize every CRM record on each submission.
+  if ((tableName==='Families'&&field==='mobile')||(tableName==='Students'&&field==='familyId')) {
+    const matches=sheet.getRange(2,index+1,lastRow-1,1).createTextFinder(String(value)).matchEntireCell(true).findAll();
+    return matches.map(cell=>rowToRecord_(tableName,sheet.getRange(cell.getRow(),1,1,headers.length).getValues()[0]));
+  }
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
   return rows.map(row => rowToRecord_(tableName, row)).filter(record => String(record[field]) === String(value));
 }
