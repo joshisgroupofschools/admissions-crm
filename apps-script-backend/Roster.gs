@@ -191,14 +191,19 @@ function refreshKakatiyaRoster_(body,user,requestId){
   }
   if(!academicYear)academicYear='2026-27';
   const get=(row,field)=>index[field]===undefined?'':row[index[field]],truthy=value=>value===true||String(value).toLowerCase()==='true'||String(value)==='1';
-  const records=[];let skippedInactive=0;const ids=new Set();
+  const records=[];let skippedInactive=0,skippedDemo=0;const ids=new Set();
   for(const row of values.slice(1)){
     if(!row.some(value=>value!==''&&value!==null))continue;
+    // Exclude the known synthetic row accidentally left in the KTS source.
+    // Match both exact fields so no real student is hidden.
+    if(rosterText_(get(row,'name'))==='Trial'&&rosterText_(get(row,'rollNo'))==='2026-392'){skippedDemo++;continue;}
     if(!truthy(get(row,'isActive'))){skippedInactive++;continue;}
     const studentId=rosterText_(get(row,'id'));if(!studentId||ids.has(studentId))throw apiError_('ROSTER_SOURCE_INVALID','The KTS active roster contains a missing or repeated student ID.');ids.add(studentId);
     records.push({sourceKey:studentId,rollNumber:get(row,'rollNo'),studentName:get(row,'name'),className:get(row,'className'),section:get(row,'section'),parentName:get(row,'parentName'),phone:get(row,'phone'),alternatePhone:get(row,'altPhone'),sourceActive:true,sourceUpdatedAt:get(row,'updatedAt')});
   }
   if(!records.length)throw apiError_('ROSTER_SOURCE_EMPTY','The KTS source returned no active students; no CRM roster rows were changed.');
   const idempotencyKey=cleanText_(body.idempotencyKey)||('kts-'+newId_());
-  return idempotentRosterSnapshot_({sourceSystem:'KTS',academicYear,records,idempotencyKey},user,requestId);
+  const result=idempotentRosterSnapshot_({sourceSystem:'KTS',academicYear,records,idempotencyKey},user,requestId);
+  result.skippedDemo=skippedDemo;
+  return result;
 }
