@@ -71,6 +71,27 @@ test('school totals count only terminal class exits; group totals retain interna
   assert.equal(groupCapacity(data,'ssc-1-5').promotedOut,44)
 })
 
+test('whole-school custom groups count only Grade 10 exits, not internal class promotions',()=>{
+  const data=fresh(),schoolId='other-school';
+  const board={id:'other-board',schoolId,entityType:'board',name:'Other Schools',isActive:true,sortOrder:4};
+  const kakatiya={id:'group-kakatiya',schoolId,entityType:'group',parentId:board.id,code:'group:kakatiya-school',name:'Kakatiya School',isActive:true,sortOrder:1};
+  const gayatri={id:'group-gayatri',schoolId,entityType:'group',parentId:board.id,code:'group:sri-gayatri-school',name:'Sri Gayatri School',isActive:true,sortOrder:2};
+  const classes=[
+    {id:'k1',schoolId,entityType:'class',parentId:kakatiya.id,name:'SSC 1',isActive:true,sortOrder:1},
+    {id:'k10',schoolId,entityType:'class',parentId:kakatiya.id,name:'SSC 10',isActive:true,sortOrder:10},
+    {id:'g1',schoolId,entityType:'class',parentId:gayatri.id,name:'SSC 1',isActive:true,sortOrder:1},
+    {id:'g7',schoolId,entityType:'class',parentId:gayatri.id,name:'SSC 7',isActive:true,sortOrder:7},
+  ];
+  data.schoolStructure=[board,kakatiya,gayatri,...classes];
+  data.capacityPlan['kakatiya-school']={'SSC 1':{currentStrength:20,promotedOut:20,promotedIn:0},'SSC 10':{currentStrength:19,promotedOut:19,promotedIn:20}};
+  data.capacityPlan['sri-gayatri-school']={'SSC 1':{currentStrength:9,promotedOut:9,promotedIn:0},'SSC 7':{currentStrength:5,promotedOut:0,promotedIn:3}};
+  assert.equal(groupCapacity(data,'kakatiya-school').promotedOut,19);
+  assert.equal(groupCapacity(data,'kakatiya-school').promotedIn,0);
+  assert.equal(groupCapacity(data,'sri-gayatri-school').promotedOut,0);
+  assert.equal(groupCapacity(data,'sri-gayatri-school').promotedIn,0);
+  assert.equal(capacityRows(data,'kakatiya-school').find(row=>row.name==='SSC 1').promotedOut,20);
+});
+
 test('promotion rules keep in-school classes internal and only final classes exit the school',()=>{
   assert.equal(promotionFor({board:'EuroKids',grade:'E.Sr'}).schoolExit,true)
   assert.equal(promotionFor({board:'EuroKids',grade:'E.Sr-2'}).schoolExit,true)

@@ -641,6 +641,9 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
 
 /* Match the KTS analytics cards: compact, softly tinted, with clear figures. */
 #root .crm-dashboard-v2 .crm-dash-metrics { gap: 10px !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; }
+@media (min-width: 1200px) {
+  #root .crm-dashboard-v2 .crm-dash-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
 #root .crm-dashboard-v2 .crm-dash-metric {
   position: relative !important;
   min-height: 94px !important;
@@ -783,6 +786,81 @@ input::placeholder, textarea::placeholder { color: var(--kts-muted) !important; 
 .enquiry-mobile-fields strong,.enquiry-mobile-fields p { margin: 0; color: var(--kts-ink); font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 .enquiry-mobile-fields small { margin-top: 2px; color: var(--kts-secondary); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
 .enquiry-mobile-empty { padding: 14px; border: 1px solid var(--kts-border); border-radius: 9px; background: var(--kts-surface); color: var(--kts-secondary); font-size: 12px; }
+
+/* Finalize the KTS ledger treatment for capacity summaries. Older capacity
+   selectors were more specific and kept the retired cream table colors. */
+#root .capacity-matrix-wrap {
+  overflow-x: auto !important;
+  border: 1px solid var(--kts-border) !important;
+  border-radius: 10px !important;
+  background: var(--kts-surface) !important;
+  box-shadow: none !important;
+}
+#root .capacity-matrix {
+  color: var(--kts-ink) !important;
+  background: var(--kts-surface) !important;
+  border-color: var(--kts-border) !important;
+}
+#root .capacity-matrix thead { position: static !important; top: auto !important; }
+#root .capacity-matrix thead th {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: var(--kts-border) !important;
+  white-space: normal !important;
+}
+#root .capacity-matrix tbody tr > * {
+  background: #fff !important;
+  color: #334155 !important;
+  border-color: var(--kts-border) !important;
+  font-weight: 500 !important;
+}
+#root .capacity-matrix tbody tr:nth-child(even) > * { background: #f8fafc !important; }
+#root .capacity-matrix tbody tr.year-strength > *,
+#root .capacity-matrix tbody tr.class-strength > *,
+#root .capacity-matrix tbody tr.class-live-strength > *,
+#root .capacity-matrix tbody tr.target-strength > * {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  font-weight: 700 !important;
+}
+#root .capacity-matrix thead th.grand-total,
+#root .capacity-matrix tbody td.grand-total {
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  font-weight: 700 !important;
+}
+#root .capacity-matrix th:first-child,
+#root .capacity-matrix td:first-child { min-width: 220px; background: #f8fafc !important; }
+#root .capacity-matrix tbody tr.year-strength > th:first-child,
+#root .capacity-matrix tbody tr.class-strength > th:first-child,
+#root .capacity-matrix tbody tr.class-live-strength > th:first-child,
+#root .capacity-matrix tbody tr.target-strength > th:first-child { background: #d1fae5 !important; }
+#root .capacity-mobile-class-card {
+  border-color: var(--kts-border) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+#root .capacity-mobile-class-title,
+#root .capacity-mobile-class-card h3 {
+  color: var(--kts-ink) !important;
+  border-color: var(--kts-border) !important;
+}
+#root .capacity-mobile-metric { background: #f8fafc !important; color: var(--kts-ink) !important; }
+#root .capacity-mobile-metric span { color: var(--kts-muted) !important; }
+#root .capacity-mobile-metric strong { color: var(--kts-ink) !important; }
+#root .capacity-mobile-metric.negative { background: #fff1f2 !important; }
+#root .capacity-mobile-metric.negative strong { color: #be123c !important; }
+#root .capacity-mobile-metric.positive,
+#root .capacity-mobile-metric.class-positive { background: #ecfdf5 !important; }
+#root .capacity-mobile-metric.positive strong,
+#root .capacity-mobile-metric.class-positive strong { color: #047857 !important; }
+#root .capacity-mobile-metric.class-strength,
+#root .capacity-mobile-metric.class-live-strength,
+#root .capacity-mobile-metric.target-strength { background: #d1fae5 !important; }
+#root .capacity-mobile-metric.class-strength strong,
+#root .capacity-mobile-metric.class-live-strength strong,
+#root .capacity-mobile-metric.target-strength strong { color: #065f46 !important; }
 
 /* Admissions performance stays readable on phones without a sideways table. */
 @media (max-width: 760px) {
