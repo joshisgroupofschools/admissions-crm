@@ -4,23 +4,7 @@
 .page-header:not(.capacity-page-header) h1{margin:0;font-size:23px;font-weight:600;line-height:1.2}
 .page-header:not(.capacity-page-header) p{margin:4px 0 0;font-size:11px;line-height:1.4;font-weight:500}
 .page-header:not(.capacity-page-header) .header-actions{flex:0 0 auto}
-.dashboard-command .dashboard-command-header.dashboard-welcome{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;min-height:84px;gap:11px;padding:12px 15px;margin-bottom:10px;border-radius:12px}
 .dashboard-welcome-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px}
-.dashboard-command .dashboard-welcome-copy h1{font-size:22px}
-.dashboard-command .dashboard-welcome-copy p{margin-top:3px;font-size:11px}
-.dashboard-command .dashboard-metric-grid{gap:8px}
-.dashboard-command .dashboard-metric{min-height:88px;gap:5px;padding:9px 11px;border-radius:10px}
-.dashboard-command .dashboard-metric-label{min-height:26px;font-size:10px}
-.dashboard-command .dashboard-metric-label svg{width:14px;height:14px;padding:5px;border-radius:8px}
-.dashboard-command .dashboard-metric>strong{font-size:22px}
-.dashboard-command .dashboard-metric>small{font-size:9px}
-
-.dashboard-command details.dashboard-filters{display:block;padding:0;margin:0 0 10px;border:1px solid var(--crm-border);border-radius:9px;background:#fffdfa;box-shadow:none;position:static}
-.dashboard-command details.dashboard-filters>summary{display:flex;align-items:center;gap:8px;min-height:35px;padding:7px 11px;color:var(--crm-maroon);font-size:11px;font-weight:700;cursor:pointer;list-style:none}
-.dashboard-command details.dashboard-filters>summary::-webkit-details-marker{display:none}
-.dashboard-command details.dashboard-filters>summary:after{content:'+';margin-left:auto;color:#9a4229;font-size:18px;font-weight:500;line-height:1}
-.dashboard-command details.dashboard-filters[open]>summary:after{content:'−'}
-.dashboard-command details.dashboard-filters>summary small{color:var(--crm-muted);font-size:10px;font-weight:500}
 .dashboard-filter-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:8px;padding:9px 11px 11px;border-top:1px solid var(--crm-grid)}
 .dashboard-filter-fields label{display:grid;gap:4px;min-width:0;color:#6d5947;font-size:10px;font-weight:600}
 .dashboard-filter-fields input,.dashboard-filter-fields select{height:32px;min-width:0;width:100%;padding:0 7px;border:1px solid var(--crm-border);border-radius:6px;background:#fffdfa;color:var(--crm-ink);font:11px 'DM Sans',sans-serif}
@@ -48,11 +32,7 @@
  .page-header:not(.capacity-page-header){align-items:flex-start;padding:10px 11px}
  .page-header:not(.capacity-page-header) h1{font-size:20px}
  .page-header:not(.capacity-page-header) p{font-size:10px}
-.dashboard-command .dashboard-command-header.dashboard-welcome{grid-template-columns:40px minmax(0,1fr);gap:8px;padding:10px}
  .dashboard-welcome-icon{width:38px;height:38px}
- .dashboard-command .dashboard-welcome-copy h1{font-size:18px}
- .dashboard-command .dashboard-welcome-copy p{font-size:10px}
- .dashboard-command .dashboard-welcome>.dashboard-add-button{grid-column:2;height:32px;padding:0 10px;font-size:10px}
  .dashboard-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  .enquiries-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}
  .enquiries-filter-panel .enquiry-search{grid-column:1/-1}
@@ -62,26 +42,17 @@
  .enquiries-filter-panel .toolbar-count{grid-column:1/-1;justify-self:start}
 }
 @media(max-width:430px){
- .dashboard-command .dashboard-metric-grid{gap:6px}
- .dashboard-command .dashboard-metric{min-height:82px;padding:8px}
- .dashboard-command .dashboard-metric>strong{font-size:20px}
- .dashboard-command details.dashboard-filters>summary small{font-size:9px}
  .enquiry-more-filters>summary span{font-size:8px}
 }
 .dashboard-followups{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;overflow:hidden}
 .dashboard-followups-heading{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 4px 8px}
 .dashboard-followups-heading strong{color:var(--crm-maroon);font-size:16px;line-height:1.35}
 .dashboard-followups-heading span{color:var(--crm-muted);font-size:12px;line-height:1.4}
-.dashboard-command .dashboard-followups>button{min-height:42px;border-left:1px solid var(--crm-grid);border-top:1px solid var(--crm-grid);padding:8px 10px;font-size:12px}
-.dashboard-command .dashboard-followups>button:first-of-type{border-left:0}
-.dashboard-command .dashboard-followup-label{display:flex;align-items:center;gap:6px}
 @media(max-width:760px){
  .dashboard-followups{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dashboard-followups-heading{align-items:flex-start;flex-direction:column;gap:2px}
  .dashboard-followups-heading strong{font-size:15px}
  .dashboard-followups-heading span{font-size:11px}
- .dashboard-command .dashboard-followups>button:nth-of-type(odd){border-left:0}
- .dashboard-command .dashboard-followups>button{min-height:40px}
 }
 
 /* Enquiry records use readable cards so no important column is squeezed off-screen. */
@@ -121,15 +92,14 @@
 :root{--crm-maroon:#78413c;--crm-maroon-button:#96563d;--crm-ink:#493f36;--crm-muted:#81766a;--crm-border:#e9dccb;--crm-grid:#eee6dc;--crm-green:#36734c;--crm-green-bg:#e5f0e5;--crm-yellow-bg:#fff7e9;--crm-red:#a95d52;font-family:'Nunito Sans','DM Sans',sans-serif}
 html,body,#root,.app-shell,.main-area,.content,button,input,select,textarea,table{font-family:'Nunito Sans','DM Sans',sans-serif}
 .app-shell *,.backend-gate *{font-family:'Nunito Sans','DM Sans',sans-serif!important}
-.page-header:not(.capacity-page-header) h1,.section-title h2,.modal-head h2,.settings-panel h2,.danger-panel h2,.dashboard-modal>header h2,.dashboard-command .dashboard-welcome-copy h1{font-family:'Nunito Sans','DM Sans',sans-serif;letter-spacing:-.25px}
-.capacity-page-header h1{font-family:'Nunito Sans','DM Sans',sans-serif!important;font-weight:750!important;letter-spacing:-.3px}
-.dashboard-command .dashboard-metric>strong{font-family:'Nunito Sans','DM Sans',sans-serif;font-weight:800}.capacity-matrix,.capacity-calculation,.dashboard-table{font-family:'Nunito Sans','DM Sans',sans-serif}
+.page-header:not(.capacity-page-header) h1,.section-title h2,.modal-head h2,.settings-panel h2,.danger-panel h2,.dashboard-modal>header h2{font-family:'Nunito Sans','DM Sans',sans-serif;letter-spacing:-.25px}
+.capacity-page-header h1{font-family:'Nunito Sans','DM Sans',sans-serif!important;font-weight:750!important;letter-spacing:-.3px}.capacity-matrix,.capacity-calculation,.dashboard-table{font-family:'Nunito Sans','DM Sans',sans-serif}
 .record-card,.walkin-card,.follow-card,.settings-panel,.panel{border-color:#e9dccb;border-radius:10px;background:#fffdfa;box-shadow:0 2px 7px #60432b0a}
 .button.primary{background:#96563d;border-color:#96563d;box-shadow:none}.button.primary:hover{background:#78413c;border-color:#78413c}
 .button.secondary,.close-button{color:#78413c;background:#fff8ed;border-color:#e9dccb}
 .student-meta,.walkin-title span,.student-date{color:#776c61}
 .badge.green{background:#e7f1e5;color:#36734c}.badge.red{background:#f8e9e5;color:#a95d52}.badge.amber{background:#fff2d7;color:#966a20}.badge.gray{background:#f1ede7;color:#756b61}
-.enquiries-filter-panel,.enquiry-more-filters,.dashboard-command details.dashboard-filters{box-shadow:none}
+.enquiries-filter-panel,.enquiry-more-filters{box-shadow:none}
 @media(max-width:760px){.record-card,.walkin-card,.follow-card,.settings-panel,.panel{border-radius:9px}}
 
 /* New school-office palette: leafy green, soft clay and paper cream. */
@@ -143,42 +113,17 @@ body{color:#473c36;background:#fff8ed}
 .help-card{background:#fff2df!important;border-color:#ebd7bd!important}.help-card button{color:#a65d44!important}
 .page-header:not(.capacity-page-header){border-color:#ead9c6;border-left-color:#bc7657;background:#fffdf8;box-shadow:none}
 .page-header:not(.capacity-page-header) h1,.capacity-page-header h1{color:#674541!important}
-.dashboard-command .dashboard-command-header.dashboard-welcome{border-color:#ecd8c4;background:#fff1df;box-shadow:none}
 .dashboard-welcome-icon{background:#f8e6d4;color:#a65d44;box-shadow:inset 0 0 0 1px #edd4bf}
-.dashboard-command .dashboard-welcome-copy h1{color:#674541}
-.dashboard-command .dashboard-welcome-copy p{color:#62554c}
-.dashboard-command .dashboard-welcome>.dashboard-add-button,.dashboard-add-button,.button.primary{background:#b76549;border-color:#b76549;color:white;box-shadow:none}
-.dashboard-command .dashboard-welcome>.dashboard-add-button:hover,.dashboard-add-button:hover,.button.primary:hover{background:#9c503b;border-color:#9c503b}
+.dashboard-add-button,.button.primary{background:#b76549;border-color:#b76549;color:white;box-shadow:none}
+.dashboard-add-button:hover,.button.primary:hover{background:#9c503b;border-color:#9c503b}
 .dashboard-class-section .dashboard-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dashboard-class-toggle{flex:0 0 auto;padding:7px 10px;border:1px solid var(--crm-border);border-radius:8px;background:var(--crm-paper-warm);color:var(--crm-maroon);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .button.secondary,.close-button{color:#825144;background:#fffdf8;border-color:#e7d7c5}
-.dashboard-command .dashboard-section-heading h2,.dashboard-command .dashboard-followups>strong{color:#674541}
-.dashboard-command .dashboard-metric{border-color:#eadfce;border-left-color:#c17c5c;background:#fffdf8;box-shadow:none}
-.dashboard-command .dashboard-metric-label{color:#62554c}
-.dashboard-command .dashboard-metric-label svg{background:#f8e8d7;color:#a65d44}
-.dashboard-command .dashboard-metric>strong{color:#674541}
-.dashboard-command .dashboard-metric.green{border-left-color:#719572}.dashboard-command .dashboard-metric.green .dashboard-metric-label svg{background:#e7efe1;color:#4f7955}.dashboard-command .dashboard-metric.green>strong{color:#356e4e}
-.dashboard-command .dashboard-metric.amber{border-left-color:#c7a65d}.dashboard-command .dashboard-metric.amber .dashboard-metric-label svg{background:#fff0d3;color:#947230}.dashboard-command .dashboard-metric.amber>strong{color:#8a6d32}
-.dashboard-command .dashboard-metric.red{border-left-color:#be796b}.dashboard-command .dashboard-metric.red .dashboard-metric-label svg{background:#f8e8e2;color:#a95048}.dashboard-command .dashboard-metric.red>strong{color:#a95048}
-.dashboard-command .dashboard-target{border-color:#d9e4d3;border-left-color:#6c9270;background:#f2f5ea}
-.dashboard-command .dashboard-target b,.dashboard-command .dashboard-target>strong{color:#356e4e}
-.dashboard-command .dashboard-progress i,.dashboard-command .dashboard-target .dashboard-progress i{background:#6c9270}
-.dashboard-command details.dashboard-filters,.enquiries-filter-panel,.enquiry-more-filters{border-color:#e8ddcf;background:#fffdf8}
-.dashboard-command details.dashboard-filters>summary,.enquiry-more-filters>summary{color:#674541}
-.dashboard-command details.dashboard-filters>summary:after,.enquiry-more-filters>summary:after{color:#b76549}
-.dashboard-command details.dashboard-filters input,.dashboard-command details.dashboard-filters select,.enquiry-advanced-filters input,.enquiry-advanced-filters select,.enquiries-filter-panel input,.enquiries-filter-panel select{border-color:#e4d5c3;background:#fffdf8;color:#473c36}
-.enquiries-filter-panel .enquiry-clear-filters,.dashboard-filter-fields button{border-color:#e5d5c1;background:#fff0de;color:#8d513f}
-.dashboard-command .dashboard-followups>button{border-color:#e8ddcf;background:#fffdf8;color:#62554c}
-.dashboard-command .dashboard-followups>button b{color:#674541}
-.dashboard-command .dashboard-followups>button.red{background:#f9ede8;border-color:#ecd8d0}.dashboard-command .dashboard-followups>button.red b{color:#a95048}
-.dashboard-command .dashboard-followups>button.amber{background:#fff4df;border-color:#eee0c5}.dashboard-command .dashboard-followups>button.amber b{color:#947230}
-.dashboard-command .dashboard-pipeline-total{border-color:#eadcc9;background:#fff3df;color:#62554c}
-.dashboard-command .dashboard-pipeline-total b,.dashboard-command .dashboard-pipeline-stages button b{color:#674541}
-.dashboard-command .dashboard-pipeline-step{border-color:#e9d8c5;background:#fff0dd;color:#875743}
-.dashboard-command .dashboard-pipeline-stages button{border-color:#e8ddcf;background:#fffdf8;color:#62554c}.dashboard-command .dashboard-table thead th,.capacity-matrix thead th{background:#f3e8d9!important;color:#674541!important;border-color:#e8d8c6!important}
-.dashboard-command .dashboard-table tbody th{color:#674541}
-.dashboard-command .dashboard-table .dashboard-total{background:#e6f0e3}
-.dashboard-command .dashboard-table .dashboard-total th,.dashboard-command .dashboard-table .dashboard-total td{color:#356e4e}
+.enquiries-filter-panel,.enquiry-more-filters{border-color:#e8ddcf;background:#fffdf8}
+.enquiry-more-filters>summary{color:#674541}
+.enquiry-more-filters>summary:after{color:#b76549}
+.enquiry-advanced-filters input,.enquiry-advanced-filters select,.enquiries-filter-panel input,.enquiries-filter-panel select{border-color:#e4d5c3;background:#fffdf8;color:#473c36}
+.enquiries-filter-panel .enquiry-clear-filters,.dashboard-filter-fields button{border-color:#e5d5c1;background:#fff0de;color:#8d513f}.capacity-matrix thead th{background:#f3e8d9!important;color:#674541!important;border-color:#e8d8c6!important}
 .record-card,.walkin-card,.follow-card,.settings-panel,.panel{border-color:#eadfce;background:#fffdf8;box-shadow:none}
 .queue-notice{background:#fff2df;border-color:#eadfce;color:#5e5148}
 .walkin-symbol,.source-icon,.stat-icon.blue,.stat-icon.violet,.stat-icon.rose{background:#f8e8d7;color:#a65d44}
@@ -264,26 +209,11 @@ body{color:#473c36;background:#fff8ed}
 .content{padding:23px 25px 38px!important}
 .page-header:not(.capacity-page-header){margin-bottom:12px;padding:10px 13px}
 .page-header:not(.capacity-page-header) p{max-width:760px}
-.dashboard-command .dashboard-command-header.dashboard-welcome{min-height:72px;padding:10px 13px;margin-bottom:9px}
-.dashboard-welcome-icon{width:40px;height:40px}
-.dashboard-command .dashboard-welcome-copy h1{font-size:20px;line-height:1.2}
-.dashboard-command .dashboard-welcome-copy p{margin-top:2px;font-size:10px}
-.dashboard-command .dashboard-section-heading>span{display:none}
-.dashboard-command .dashboard-overview{padding:11px;margin-bottom:9px}
-.dashboard-command .dashboard-section-heading{margin-bottom:8px}
-.dashboard-command .dashboard-metric{min-height:78px;padding:8px 10px;gap:4px}
-.dashboard-command .dashboard-metric>strong{font-size:20px}
-.dashboard-command .dashboard-metric>small{font-size:9px}
-.dashboard-command .dashboard-target{padding:9px 12px}
-.dashboard-command .dashboard-followups{padding:8px 10px;margin-bottom:9px}
-.dashboard-command .dashboard-pipeline{padding:10px;margin-bottom:9px}
-.dashboard-command .dashboard-pipeline-stages{margin-top:4px;gap:5px}
-.dashboard-command .dashboard-pipeline-stages button{min-height:38px}
-.dashboard-command .dashboard-panel{padding:10px}.dashboard-command,.page-header,.form-body,.settings-panel{font-size:14px}
+.dashboard-welcome-icon{width:40px;height:40px}.page-header,.form-body,.settings-panel{font-size:14px}
 .setting-field,.form-grid label,.enquiries-filter-panel label{font-size:12px}
 .form-grid input,.form-grid select,.form-grid textarea,.setting-field input,.setting-field select,.setting-field textarea{font-size:14px}
 @media(max-width:900px){.main-area{margin-left:0!important}.sidebar{width:250px!important}.content{padding:18px 15px 32px!important}}
-@media(max-width:760px){.topbar{justify-content:space-between;padding:0 12px!important}.content{padding:14px 11px 30px!important}.dashboard-command .dashboard-section-heading>span{display:none}}
+@media(max-width:760px){.topbar{justify-content:space-between;padding:0 12px!important}.content{padding:14px 11px 30px!important}}
 
 @media(max-width:700px){.enquiry-fullscreen .enquiry-page{padding-bottom:100px}}
 .followups-register td[data-label="Action"] .button{display:block;width:100%;min-width:0;min-height:34px;padding:5px 6px;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.1}
@@ -332,48 +262,9 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
 .page-header:not(.capacity-page-header) h1{font-size:25px}
 .page-header:not(.capacity-page-header) p{font-size:14px}
 .button{font-size:13px;min-height:40px}
-.dashboard-command{font-size:15px}
-.dashboard-command .dashboard-command-header.dashboard-welcome{min-height:82px;padding:14px 16px;gap:13px}
-.dashboard-command .dashboard-welcome-copy h1{font-size:25px;line-height:1.25}
-.dashboard-command .dashboard-welcome-copy p{font-size:14px;line-height:1.4}
-.dashboard-command .dashboard-welcome>.dashboard-add-button{min-height:42px;padding:0 16px;font-size:14px}
-.dashboard-command .dashboard-section-heading{margin-bottom:12px}
-.dashboard-command .dashboard-section-heading h2,.dashboard-command .dashboard-followups>strong{font-size:18px;line-height:1.3}
-.dashboard-command .dashboard-section-heading>span,.dashboard-command .dashboard-section-heading span{font-size:13px;line-height:1.45}
-.dashboard-command .dashboard-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.dashboard-command .dashboard-metric{min-height:105px;padding:12px 14px;gap:6px}
-.dashboard-command .dashboard-metric-label{min-height:0;font-size:14px;line-height:1.35}
-.dashboard-command .dashboard-metric-label svg{width:18px;height:18px;padding:5px}
-.dashboard-command .dashboard-metric>strong{font-size:27px;line-height:1.1}
-.dashboard-command .dashboard-metric>small{font-size:12px;line-height:1.4}
-.dashboard-command details.dashboard-filters>summary{min-height:42px;padding:9px 13px;font-size:14px}
-.dashboard-command details.dashboard-filters>summary small{font-size:12px}
 .dashboard-filter-fields{gap:11px;padding:12px 13px 14px}
 .dashboard-filter-fields label{font-size:13px;gap:5px}
 .dashboard-filter-fields input,.dashboard-filter-fields select,.dashboard-filter-fields button{height:40px;padding:0 10px;font-size:13px}
-.dashboard-command .dashboard-target{padding:13px 16px;gap:9px}
-.dashboard-command .dashboard-target b,.dashboard-command .dashboard-target span{font-size:14px}
-.dashboard-command .dashboard-target>strong{font-size:20px}
-.dashboard-command .dashboard-mini-rates{font-size:13px;line-height:1.5}
-.dashboard-command .dashboard-followups{gap:8px;padding:12px 14px}
-.dashboard-command .dashboard-followups>button{min-height:44px;padding:8px 10px;font-size:13px}
-.dashboard-command .dashboard-followups>button b{font-size:18px}
-.dashboard-command .dashboard-followup-label{font-size:13px}
-.dashboard-command .dashboard-pipeline{padding:14px 16px}
-.dashboard-command .dashboard-pipeline-stages{gap:8px;margin-top:8px}
-.dashboard-command .dashboard-pipeline-stages button{min-height:52px;padding:9px 10px;gap:8px;font-size:13px}
-.dashboard-command .dashboard-pipeline-step{width:25px;height:25px;font-size:12px}
-.dashboard-command .dashboard-pipeline-stage-title{font-size:13px;line-height:1.35}
-.dashboard-command .dashboard-pipeline-stages button b{font-size:16px}
-.dashboard-command .dashboard-panel,.dashboard-command .dashboard-overview{padding:15px}
-.dashboard-command .dashboard-table{font-size:13px}
-.dashboard-command .dashboard-table thead th{padding:10px 9px;font-size:12px;line-height:1.35}
-.dashboard-command .dashboard-table tbody th,.dashboard-command .dashboard-table tbody td{padding:10px 9px;font-size:13px;line-height:1.4}
-.dashboard-command .dashboard-marketing-panel h3{font-size:15px}
-.dashboard-command .dashboard-marketing-panel p{font-size:12px;line-height:1.45}
-.dashboard-command .dashboard-marketing-row button{min-height:38px;font-size:13px}
-.dashboard-command .dashboard-marketing-row button b{font-size:14px}
-.dashboard-command .dashboard-marketing-row button small{font-size:12px}
 .enquiries-filter-panel label,.enquiry-advanced-filters label{font-size:13px}
 .enquiries-filter-panel input,.enquiries-filter-panel select,.enquiry-advanced-filters input,.enquiry-advanced-filters select{height:42px;font-size:14px}
 .enquiry-more-filters>summary{min-height:40px;font-size:13px}
@@ -394,41 +285,15 @@ body,.app-shell,.main-area,.content{font-size:15px;line-height:1.5}
 .backend-gate-card>p{font-size:15px}
 .backend-code-label{font-size:14px}
 .backend-gate-submit,.backend-gate .button.primary{min-height:46px;font-size:14px}
-@media(max-width:1000px){.dashboard-command .dashboard-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-command .dashboard-pipeline-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  .content{padding:14px 12px 28px!important}
  .page-header:not(.capacity-page-header) h1{font-size:23px}
  .page-header:not(.capacity-page-header) p{font-size:13px}
- .dashboard-command .dashboard-welcome-copy h1{font-size:21px}
- .dashboard-command .dashboard-welcome-copy p{font-size:13px}
- .dashboard-command .dashboard-welcome>.dashboard-add-button{height:42px;min-height:42px;font-size:13px}
- .dashboard-command .dashboard-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .dashboard-command .dashboard-metric{min-height:104px;padding:11px}
- .dashboard-command .dashboard-metric-label{font-size:13px}
- .dashboard-command .dashboard-metric>strong{font-size:25px}
- .dashboard-command .dashboard-metric>small{font-size:12px}
- .dashboard-command .dashboard-section-heading h2,.dashboard-command .dashboard-followups>strong{font-size:17px}
- .dashboard-command .dashboard-section-heading>span,.dashboard-command .dashboard-section-heading span{font-size:12px}
- .dashboard-command details.dashboard-filters>summary{align-items:flex-start;flex-wrap:wrap;font-size:13px}
- .dashboard-command details.dashboard-filters>summary small{font-size:11px}
  .dashboard-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
- .dashboard-command .dashboard-pipeline-stages{grid-template-columns:1fr;gap:7px}
- .dashboard-command .dashboard-pipeline-stages button{min-height:48px}
- .dashboard-command .dashboard-table thead th{font-size:11px;padding:8px 6px}
- .dashboard-command .dashboard-table tbody th,.dashboard-command .dashboard-table tbody td{font-size:12px;padding:9px 6px}
  .followups-register tbody td{font-size:13px}
  .followups-register tbody td:before{font-size:11px}
  .form-grid label,.setting-field,.enquiry-page label{font-size:13px}
  .form-grid input,.form-grid select,.form-grid textarea,.setting-field input,.setting-field select,.setting-field textarea,.enquiry-page input,.enquiry-page select,.enquiry-page textarea{font-size:16px}
-}
-@media(max-width:420px){
- .dashboard-command .dashboard-metric-grid{gap:8px}
- .dashboard-command .dashboard-metric{min-height:110px;padding:10px}
- .dashboard-command .dashboard-metric-label{font-size:12px}
- .dashboard-command .dashboard-metric>small{font-size:11px}
- .dashboard-command .dashboard-welcome-copy h1{font-size:19px}
- .dashboard-command .dashboard-welcome-copy p{font-size:12px}
- .dashboard-command .dashboard-welcome>.dashboard-add-button{grid-column:1/-1;width:100%;margin-top:3px}
 }
 
 /* Everyday navigation: keep the school palette, expose every main task, and

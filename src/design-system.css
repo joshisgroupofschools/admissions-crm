@@ -19,27 +19,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   outline-offset: 2px;
 }
 
-.dashboard-command {
-  display: grid;
-  gap: 14px;
-  color: var(--crm-ink);
-}
-
-.dashboard-command-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  min-height: 88px;
-  margin: 0;
-  padding: 14px 18px;
-  border: 1px solid var(--crm-border);
-  border-left: 4px solid var(--crm-action);
-  border-radius: 10px;
-  background: #fffaf2;
-  box-shadow: none;
-}
-
 .dashboard-welcome-icon {
   display: grid;
   width: 42px;
@@ -49,15 +28,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background: #f8ead6;
   color: var(--crm-action);
 }
-
-.dashboard-command-header h1 {
-  margin: 0;
-  color: #26334a;
-  font: 700 21px/1.25 'Noto Serif', Georgia, serif;
-  letter-spacing: -.2px;
-}
-
-.dashboard-command-header p { margin: 4px 0 0; color: var(--crm-muted); font-size: 12px; }
 .dashboard-guide-link { margin-top: 5px; color: var(--crm-maroon); font-size: 11px; }
 .dashboard-add-button {
   min-height: 38px;
@@ -71,7 +41,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .dashboard-add-button:hover { background: #8d3b28; }
 
-.dashboard-command .dashboard-filters,
 .dashboard-overview,
 .dashboard-panel,
 .dashboard-pipeline,
@@ -82,8 +51,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background: var(--crm-paper);
   box-shadow: none;
 }
-
-.dashboard-command .dashboard-filters { margin: 0; }
 .dashboard-overview, .dashboard-panel, .dashboard-pipeline { padding: 14px; }
 .dashboard-section-heading { align-items: center; margin: 0 0 12px; }
 .dashboard-section-heading h2 { color: #26334a; font: 700 16px/1.3 'DM Sans', Arial, sans-serif; }
@@ -194,10 +161,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 @media (max-width: 760px) {
-  .dashboard-command { gap: 10px; }
-  .dashboard-command-header { grid-template-columns: auto minmax(0, 1fr); gap: 10px; min-height: 0; padding: 12px; }
-  .dashboard-command-header h1 { font-size: 18px; }
-  .dashboard-command-header p { font-size: 11px; }
   .dashboard-add-button { grid-column: 2; justify-self: start; min-height: 36px; }
   .dashboard-overview, .dashboard-panel, .dashboard-pipeline { padding: 11px; }
   .dashboard-section-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
