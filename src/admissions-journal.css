@@ -228,10 +228,10 @@ input::placeholder,textarea::placeholder{color:#857b80}
 }
 @media (min-width:761px) and (max-width:1280px){
  .journal-masthead{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:0;padding:6px 18px 0}
- .journal-topline{display:flex;min-width:0;flex-wrap:wrap;gap:8px}
+ .journal-topline{display:flex;grid-row:1;min-width:0;flex-wrap:wrap;gap:8px}
  .journal-identity{flex:1 1 330px;gap:12px}
  .journal-actions{flex:0 1 auto;gap:6px}
- .journal-nav{display:flex!important;position:static;grid-column:auto;justify-content:flex-start;min-height:40px;padding:0;border:0;border-top:1px solid var(--j-line);box-shadow:none}
+ .journal-nav{display:flex!important;position:static;grid-column:1!important;grid-row:2!important;justify-content:flex-start;min-height:40px;padding:0;border:0;border-top:1px solid var(--j-line);box-shadow:none}
  .journal-nav-item{min-height:40px;padding:8px 12px}
  .journal-mobile-toggle,.journal-nav-scrim{display:none!important}
 }
