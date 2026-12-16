@@ -334,6 +334,26 @@ input:focus, select:focus, textarea:focus { border-color: var(--kts-emerald) !im
 .roster-dialog { border-color: var(--kts-border) !important; background: #fff !important; box-shadow: 0 16px 40px #0f172a26 !important; }
 
 /* Forms, record history and dialogs */
+#root .backend-gate {
+  display: grid !important; width: 100% !important; min-height: 100dvh !important; height: 100dvh !important;
+  grid-template-columns: minmax(0, 1fr) !important; place-items: center !important; overflow: auto;
+  padding: 24px !important; background: var(--kts-page) !important;
+}
+#root .backend-gate-card {
+  display: grid; width: min(440px, 100%) !important; min-width: 0 !important; max-width: 440px !important;
+  gap: 12px; align-content: center; margin: auto !important; padding: 28px !important;
+  border: 1px solid var(--kts-border) !important; border-radius: 12px !important;
+  background: #fff !important; box-shadow: 0 8px 24px #0f172a0f !important;
+}
+#root .backend-gate-mark { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #a7f3d0; border-radius: 10px; background: var(--kts-emerald-soft); color: var(--kts-emerald-hover); }
+#root .backend-gate-card > .eyebrow { margin: 0; }
+#root .backend-gate-card h1 { margin: 4px 0 0; color: var(--kts-ink) !important; font: 700 25px/1.2 var(--kts-font) !important; }
+#root .backend-gate-card > p { margin: 0 0 4px; color: var(--kts-secondary); font-size: 14px; }
+#root .backend-code-label { display: grid; min-width: 0; gap: 6px; color: var(--kts-secondary); font-size: 12px; font-weight: 650; }
+#root .backend-code-label input { width: 100%; min-height: 42px; }
+#root .backend-gate-submit { justify-self: start; min-height: 40px !important; }
+#root .backend-gate-error, #root .backend-gate-progress { padding: 9px 10px; border: 1px solid var(--kts-border); border-radius: 8px; background: var(--kts-quiet); color: var(--kts-secondary); font-size: 12px; }
+#root .backend-gate-error { border-color: #fecdd3; background: var(--kts-red-soft); color: var(--kts-red); }
 .enquiry-fullscreen { position: fixed; z-index: 1100 !important; inset: 0; overflow: auto; padding: 0 !important; background: #0f172a80 !important; }
 .enquiry-fullscreen .enquiry-page, .enquiry-fullscreen .enquiry-wizard, .enquiry-fullscreen .enquiry-form-card {
   width: 100% !important; max-width: none !important; min-height: 100dvh !important; margin: 0 auto !important;
@@ -475,6 +495,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--kts-emerald) !im
   .enquiry-fullscreen .enquiry-page, .enquiry-fullscreen .enquiry-wizard, .enquiry-fullscreen .enquiry-form-card { padding-inline: 12px !important; }
   .public-enquiry-page { padding: 12px 10px 22px !important; }
   .public-enquiry-card { border-radius: 10px !important; }
+  #root .backend-gate { min-height: 100svh !important; height: 100svh !important; padding: 16px !important; }
+  #root .backend-gate-card { width: min(440px, 100%) !important; max-width: 440px !important; padding: 22px !important; }
 }
 @media (max-width: 420px) {
   .journal-brand-copy strong { max-width: min(220px, calc(100vw - 120px)); }
