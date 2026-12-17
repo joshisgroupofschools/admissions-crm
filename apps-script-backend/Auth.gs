@@ -20,10 +20,10 @@ function issueSessionLocked_(user){
   const token=newId_()+'.'+newId_()+'.'+newId_();
   const now=nowIso_();
   const session={id:sha256Hex_(token),userId:user.id,createdAt:now,expiresAt:new Date(Date.now()+SESSION_LIFETIME_MS).toISOString(),lastSeenAt:now,revokedAt:''};
+  // The Sessions row is the authoritative login history. Do not perform a
+  // second StaffUsers lookup and write on every sign-in; that extra Sheets
+  // round-trip was adding several seconds to login on the live app.
   tableSheet_('Sessions').appendRow(recordToRow_('Sessions',session));
-  const found=readRecord_('StaffUsers',user.id);
-  user.lastLoginAt=now;user.updatedAt=now;
-  found.sheet.getRange(found.row,1,1,TABLES.StaffUsers.length).setValues([recordToRow_('StaffUsers',user)]);
   return{token,expiresAt:session.expiresAt,user:{id:user.id,role:user.role,schoolId:user.schoolId,groupScopeJSON:user.groupScopeJSON||[]}};
 }
 
