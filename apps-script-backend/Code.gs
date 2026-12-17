@@ -222,12 +222,25 @@ function filterBootstrapForUser_(tables,user){
   return out;
 }
 
-function recordSchoolId_(tableName,record){
+function scopedRecord_(tableName,id,lookup){
+  if(!id)return null;
+  const pending=lookup&&lookup.read(tableName,id);
+  if(pending&&pending.record)return pending.record;
+  const existing=readRecord_(tableName,id);
+  return existing&&existing.record||null;
+}
+
+function scopedRecordsByField_(tableName,field,value,lookup){
+  if(lookup)return lookup.find(tableName,field,value);
+  return findByField_(tableName,field,value);
+}
+
+function recordSchoolId_(tableName,record,lookup){
   if(tableName==='Schools')return String(record.id||'');
   if(record.schoolId)return String(record.schoolId);
-  if(tableName==='WalkInChildren'||tableName==='WalkInLinks'||record.walkInId){const walk=readRecord_('WalkIns',record.walkInId);if(walk)return String(walk.record.schoolId||'')}
-  if(tableName==='FollowUps'||record.studentId){const student=readRecord_('Students',record.studentId);if(student)return String(student.record.schoolId||'')}
-  if(record.familyId){const family=readRecord_('Families',record.familyId);if(family)return String(family.record.schoolId||'')}
+  if(tableName==='WalkInChildren'||tableName==='WalkInLinks'||record.walkInId){const walk=scopedRecord_('WalkIns',record.walkInId,lookup);if(walk)return String(walk.schoolId||'')}
+  if(tableName==='FollowUps'||record.studentId){const student=scopedRecord_('Students',record.studentId,lookup);if(student)return String(student.schoolId||'')}
+  if(record.familyId){const family=scopedRecord_('Families',record.familyId,lookup);if(family)return String(family.schoolId||'')}
   return '';
 }
 
@@ -258,32 +271,32 @@ function mergeScopedWalkInData_(previous,next,user){
   return newData;
 }
 
-function assertUserRecordScope_(tableName,record,user){
-  const schoolId=recordSchoolId_(tableName,record);
+function assertUserRecordScope_(tableName,record,user,lookup){
+  const schoolId=recordSchoolId_(tableName,record,lookup);
   if(!user.schoolId||schoolId!==String(user.schoolId))throw apiError_('FORBIDDEN','This record belongs to a different school.');
   const allowedCodes=Array.isArray(user.groupScopeJSON)?user.groupScopeJSON:[];
   if(!allowedCodes.length)return;
   if(tableName==='Families'){
-    const children=findByField_('Students','familyId',record.id);
-    if(children.length&&!children.some(child=>{const cls=readRecord_('SchoolStructure',child.classId);const group=cls&&readRecord_('SchoolStructure',cls.record.parentId);return group&&allowedCodes.includes(group.record.code)}))throw apiError_('FORBIDDEN','This family has no student in this portal’s access.');
+    const children=scopedRecordsByField_('Students','familyId',record.id,lookup);
+    if(children.length&&!children.some(child=>{const cls=scopedRecord_('SchoolStructure',child.classId,lookup);const group=cls&&scopedRecord_('SchoolStructure',cls.parentId,lookup);return group&&allowedCodes.includes(group.code)}))throw apiError_('FORBIDDEN','This family has no student in this portal’s access.');
     return;
   }
   if(tableName==='WalkIns'){
-    const linked=findByField_('WalkInLinks','walkInId',record.id).map(link=>readRecord_('Students',link.studentId)).filter(Boolean);
-    const ids=record.crmDataJSON&&record.crmDataJSON.studentIds||[];ids.forEach(id=>{const student=readRecord_('Students',id);if(student)linked.push(student)});
-    if(linked.length&&!linked.some(student=>{const cls=readRecord_('SchoolStructure',student.record.classId);const group=cls&&readRecord_('SchoolStructure',cls.record.parentId);return group&&allowedCodes.includes(group.record.code)}))throw apiError_('FORBIDDEN','This visit has no student in this portal’s access.');
+    const linked=scopedRecordsByField_('WalkInLinks','walkInId',record.id,lookup).map(link=>scopedRecord_('Students',link.studentId,lookup)).filter(Boolean);
+    const ids=record.crmDataJSON&&record.crmDataJSON.studentIds||[];ids.forEach(id=>{const student=scopedRecord_('Students',id,lookup);if(student)linked.push(student)});
+    if(linked.length&&!linked.some(student=>{const cls=scopedRecord_('SchoolStructure',student.classId,lookup);const group=cls&&scopedRecord_('SchoolStructure',cls.parentId,lookup);return group&&allowedCodes.includes(group.code)}))throw apiError_('FORBIDDEN','This visit has no student in this portal’s access.');
     return;
   }
   let groupId=record.groupId||'';
   const classId=record.classId||record.promotedClassId||record.fromClassId||record.toClassId||'';
-  if(classId){const cls=readRecord_('SchoolStructure',classId);groupId=cls&&cls.record.parentId||groupId}
+  if(classId){const cls=scopedRecord_('SchoolStructure',classId,lookup);groupId=cls&&cls.parentId||groupId}
   if(tableName==='StudentRoster'&&!groupId)throw apiError_('FORBIDDEN','This roster record is not mapped to an allowed school group.');
-  if(!groupId&&record.studentId){const student=readRecord_('Students',record.studentId);if(student){const cls=readRecord_('SchoolStructure',student.record.classId);groupId=cls&&cls.record.parentId||student.record.groupId||''}}
+  if(!groupId&&record.studentId){const student=scopedRecord_('Students',record.studentId,lookup);if(student){const cls=scopedRecord_('SchoolStructure',student.classId,lookup);groupId=cls&&cls.parentId||student.groupId||''}}
   if(!groupId&&tableName==='WalkInChildren'){
     const grade=String(record.grade||'');const className=/^Grade (\d+)$/.test(grade)?`SSC ${grade.match(/\d+/)[0]}`:grade;
-    const cls=findByField_('SchoolStructure','name',className).find(row=>row.schoolId===user.schoolId&&row.entityType==='class');groupId=cls&&cls.parentId||'';
+    const cls=scopedRecordsByField_('SchoolStructure','name',className,lookup).find(row=>row.schoolId===user.schoolId&&row.entityType==='class');groupId=cls&&cls.parentId||'';
   }
-  if(groupId){const group=readRecord_('SchoolStructure',groupId);if(!group||!allowedCodes.includes(group.record.code))throw apiError_('FORBIDDEN','This class is outside this portal’s access.');}
+  if(groupId){const group=scopedRecord_('SchoolStructure',groupId,lookup);if(!group||!allowedCodes.includes(group.code))throw apiError_('FORBIDDEN','This class is outside this portal’s access.');}
 }
 
 function bootstrapRevisionKey_(tableName){return 'BOOTSTRAP_REVISION_'+tableName;}
@@ -399,7 +412,7 @@ function performWrite_(body, user, requestId, idempotencyKey) {
     // last row could leave earlier rows committed while the request reports failure.
     const lookup=createBatchLookup_();
     const prepared=prepareBatch_(tableName,body.records,lookup);
-    prepared.forEach(record=>assertUserRecordScope_(tableName,record,user));
+    prepared.forEach(record=>assertUserRecordScope_(tableName,record,user,lookup));
     return createBatchRecords_(tableName,prepared,user,requestId,idempotencyKey,lookup);
   }
   if (body.action === 'records.create') return createRecord_(tableName,body.record,user,requestId,idempotencyKey);
@@ -486,7 +499,7 @@ function idempotentBundleWrite_(body,user,requestId){
       if(!API_MUTABLE_ENTITIES.has(name))throw apiError_('READ_ONLY_ENTITY','This record type cannot be changed through this API.');
       if(records.length>100)throw apiError_('INVALID_BUNDLE','A bundle cannot contain more than 100 records in one table.');
       prepared[name]=prepareBatch_(name,records,lookup);
-      prepared[name].forEach(record=>{assertUserRecordScope_(name,record,user);lookup.add(name,record)});
+      prepared[name].forEach(record=>{assertUserRecordScope_(name,record,user,lookup);lookup.add(name,record)});
     });
     const result={tables:{}};
     order.forEach(name=>{if(!prepared[name])return;const tableResult=createBatchRecords_(name,prepared[name],user,requestId,key+'-'+name,createBatchLookup_());result.tables[name]=tableResult;updateBootstrapCacheAfterWrite_(name,{action:'records.createBatch'},tableResult)});
