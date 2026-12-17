@@ -202,6 +202,24 @@ function refreshKakatiyaRoster_(body,user,requestId){
     records.push({sourceKey:studentId,rollNumber:get(row,'rollNo'),studentName:get(row,'name'),className:get(row,'className'),section:get(row,'section'),parentName:get(row,'parentName'),phone:get(row,'phone'),alternatePhone:get(row,'altPhone'),sourceActive:true,sourceUpdatedAt:get(row,'updatedAt')});
   }
   if(!records.length)throw apiError_('ROSTER_SOURCE_EMPTY','The KTS source returned no active students; no CRM roster rows were changed.');
+  if(body.previewOnly===true){
+    const fetchedAt=nowIso_(),classCounts={},unmapped={},seenKeys=new Set();
+    records.forEach(input=>{
+      try{
+        const normalized=normalizeRosterSourceRecord_(input,school.id,'KTS',academicYear,fetchedAt,'preview');
+        classCounts[normalized.className]=(classCounts[normalized.className]||0)+1;
+        seenKeys.add(normalized.sourceKey);
+      }catch(error){
+        const label=rosterText_(input.className)||'(blank class)';
+        unmapped[label]=(unmapped[label]||0)+1;
+      }
+    });
+    const existing=findByField_('StudentRoster','schoolId',school.id).filter(row=>row.sourceSystem==='KTS'&&row.academicYear===academicYear&&row.sourceActive===true);
+    const existingKeys=new Set(existing.map(row=>row.sourceKey));
+    const orderedClassCounts=Object.fromEntries(Object.entries(classCounts).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})));
+    const mappingValid=Object.keys(unmapped).length===0;
+    return{previewOnly:true,sourceSystem:'KTS',academicYear,total:records.length,skippedInactive,skippedDemo,mappingValid,classCounts:orderedClassCounts,unmappedClasses:unmapped,currentActive:existing.length,existingMatches:mappingValid?records.filter(row=>existingKeys.has(row.sourceKey)).length:null,wouldCreate:mappingValid?records.filter(row=>!existingKeys.has(row.sourceKey)).length:null,wouldInactivate:mappingValid?existing.filter(row=>!seenKeys.has(row.sourceKey)).length:null};
+  }
   const idempotencyKey=cleanText_(body.idempotencyKey)||('kts-'+newId_());
   const result=idempotentRosterSnapshot_({sourceSystem:'KTS',academicYear,records,idempotencyKey},user,requestId);
   result.skippedDemo=skippedDemo;
