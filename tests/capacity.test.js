@@ -71,25 +71,31 @@ test('school totals count only terminal class exits; group totals retain interna
   assert.equal(groupCapacity(data,'ssc-1-5').promotedOut,44)
 })
 
-test('whole-school custom groups count only Grade 10 exits, not internal class promotions',()=>{
+test('custom school groups count only structure-marked external exits and keep 10% departure totals',()=>{
   const data=fresh(),schoolId='other-school';
   const board={id:'other-board',schoolId,entityType:'board',name:'Other Schools',isActive:true,sortOrder:4};
   const kakatiya={id:'group-kakatiya',schoolId,entityType:'group',parentId:board.id,code:'group:kakatiya-school',name:'Kakatiya School',isActive:true,sortOrder:1};
   const gayatri={id:'group-gayatri',schoolId,entityType:'group',parentId:board.id,code:'group:sri-gayatri-school',name:'Sri Gayatri School',isActive:true,sortOrder:2};
   const classes=[
-    {id:'k1',schoolId,entityType:'class',parentId:kakatiya.id,name:'SSC 1',isActive:true,sortOrder:1},
-    {id:'k10',schoolId,entityType:'class',parentId:kakatiya.id,name:'SSC 10',isActive:true,sortOrder:10},
-    {id:'g1',schoolId,entityType:'class',parentId:gayatri.id,name:'SSC 1',isActive:true,sortOrder:1},
-    {id:'g7',schoolId,entityType:'class',parentId:gayatri.id,name:'SSC 7',isActive:true,sortOrder:7},
+    {id:'k1',schoolId,entityType:'class',parentId:kakatiya.id,name:'SSC 1',isActive:true,externalExit:false,sortOrder:1},
+    {id:'k10',schoolId,entityType:'class',parentId:kakatiya.id,name:'SSC 10',isActive:true,externalExit:true,sortOrder:10},
+    {id:'g1',schoolId,entityType:'class',parentId:gayatri.id,name:'SSC 1',isActive:true,externalExit:false,sortOrder:1},
+    {id:'g7',schoolId,entityType:'class',parentId:gayatri.id,name:'SSC 7',isActive:true,externalExit:true,sortOrder:7},
   ];
   data.schoolStructure=[board,kakatiya,gayatri,...classes];
-  data.capacityPlan['kakatiya-school']={'SSC 1':{currentStrength:20,promotedOut:20,promotedIn:0},'SSC 10':{currentStrength:19,promotedOut:19,promotedIn:20}};
-  data.capacityPlan['sri-gayatri-school']={'SSC 1':{currentStrength:9,promotedOut:9,promotedIn:0},'SSC 7':{currentStrength:5,promotedOut:0,promotedIn:3}};
+  data.capacityPlan['kakatiya-school']={'SSC 1':{currentStrength:214,promotedOut:214,promotedIn:0,expectedLeave:22},'SSC 10':{currentStrength:19,promotedOut:19,promotedIn:20,expectedLeave:1}};
+  data.capacityPlan['sri-gayatri-school']={'SSC 1':{currentStrength:55,promotedOut:55,promotedIn:0,expectedLeave:6},'SSC 7':{currentStrength:0,promotedOut:0,promotedIn:3,expectedLeave:0}};
+  assert.equal(groupCapacity(data,'kakatiya-school').currentStrength,233);
+  assert.equal(groupCapacity(data,'kakatiya-school').expectedLeave,23);
   assert.equal(groupCapacity(data,'kakatiya-school').promotedOut,19);
   assert.equal(groupCapacity(data,'kakatiya-school').promotedIn,0);
+  assert.equal(groupCapacity(data,'sri-gayatri-school').currentStrength,55);
+  assert.equal(groupCapacity(data,'sri-gayatri-school').expectedLeave,6);
   assert.equal(groupCapacity(data,'sri-gayatri-school').promotedOut,0);
   assert.equal(groupCapacity(data,'sri-gayatri-school').promotedIn,0);
-  assert.equal(capacityRows(data,'kakatiya-school').find(row=>row.name==='SSC 1').promotedOut,20);
+  assert.equal(boardCapacity(data,'Other Schools').promotedOut,19);
+  assert.equal(groupScopeTotals(data).promotedOut,19);
+  assert.equal(capacityRows(data,'kakatiya-school').find(row=>row.name==='SSC 1').promotedOut,214);
 });
 
 test('promotion rules keep in-school classes internal and only final classes exit the school',()=>{
